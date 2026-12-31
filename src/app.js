@@ -163,9 +163,8 @@
   }
 
   const COST_LABELS = {
-    seed: "Seed", fertiliser: "Fertiliser", pesticide: "Spray",
-    irrigation: "Irrigation", labour: "Labour", machinery: "Machinery",
-    landRent: "Land rent", other: "Other",
+    en: { seed: "Seed", fertiliser: "Fertiliser", pesticide: "Spray", irrigation: "Irrigation", labour: "Labour", machinery: "Machinery", landRent: "Land rent", other: "Other" },
+    ur: { seed: "بیج", fertiliser: "کھاد", pesticide: "اسپرے", irrigation: "پانی", labour: "مزدوری", machinery: "مشینری", landRent: "ٹھیکہ", other: "دیگر" },
   };
 
   function renderBreakdown(result) {
@@ -182,7 +181,7 @@
     wrap.innerHTML = entries
       .map(
         ([key, value]) => `<div class="breakdown-row">
-          <span class="bar-label">${COST_LABELS[key] || key}</span>
+          <span class="bar-label">${(COST_LABELS[document.documentElement.lang] || COST_LABELS.en)[key] || key}</span>
           <span class="bar-track"><span class="bar-fill" style="display:block;width:${Math.max(4, (value / max) * 100)}%"></span></span>
           <span class="bar-value">${money(value)}</span>
         </div>`,
@@ -437,18 +436,14 @@
   });
 
   // Crop chips (clickable alternative to the dropdown)
-  const CROP_CHIPS = [
-    ["wheat", "🌾 Wheat"],
-    ["cotton", "☁️ Cotton"],
-    ["rice", "🍚 Rice"],
-    ["maize", "🌽 Maize"],
-    ["sugarcane", "🎋 Sugarcane"],
-    ["custom", "✏️ Custom"],
-  ];
+  const CROP_CHIPS = {
+    en: [["wheat", "🌾 Wheat"], ["cotton", "☁️ Cotton"], ["rice", "🍚 Rice"], ["maize", "🌽 Maize"], ["sugarcane", "🎋 Sugarcane"], ["custom", "✏️ Custom"]],
+    ur: [["wheat", "🌾 گندم"], ["cotton", "☁️ کپاس"], ["rice", "🍚 چاول"], ["maize", "🌽 مکئی"], ["sugarcane", "🎋 گنا"], ["custom", "✏️ اپنی فصل"]],
+  };
   function renderChips() {
     const wrap = $("cropChips");
     if (!wrap) return;
-    wrap.innerHTML = CROP_CHIPS.map(
+    wrap.innerHTML = (CROP_CHIPS[document.documentElement.lang] || CROP_CHIPS.en).map(
       ([value, label]) =>
         `<button type="button" class="chip${$("crop").value === value ? " active" : ""}" data-crop="${value}">${label}</button>`,
     ).join("");
@@ -499,6 +494,17 @@
       saveScenario: "Save as scenario", shareLink: "Copy share link",
       exportPlan: "Export plan (JSON)", printPdf: "Print / PDF",
       compareHeading: "3. Compare scenarios",
+      disclaimer: "Demo figures are illustrative only. Always enter your own costs, expected yield, and current mandi rate. This tool does not give financial advice.",
+      shareHelp: "100 = owner-farmer · 50 = typical batai/hari share",
+      markupHelp: "Extra you repay above the borrowed amount, for the season",
+      riskSim: "Risk simulation", riskSeasons: "(2,000 seasons)",
+      riskNote: "Simulation varies yield and price around your estimates. It shows risk, not a prediction.",
+      sensitivity: "Sensitivity", sensitivitySub: "profit if yield / price change",
+      sensitivityNote: "Rows: yield change. Columns: price change. Red cells lose money.",
+      compareNote: "Save a wheat plan, change the crop and numbers, save again — then compare profit, break-even, and risk side by side before deciding what to sow.",
+      thScenario: "Scenario", thAcres: "Acres", thProfit: "Profit", thProfitAcre: "Profit / acre",
+      thBreakEven: "Break-even price", thChance: "Chance of profit",
+      voiceHint: "Try: “khaad par paanch hazaar lagay” — or type a phrase below.",
     },
     ur: {
       heroTitle: "بوائی سے <span>پہلے</span> اپنا منافع جانیں۔",
@@ -523,6 +529,17 @@
       saveScenario: "منصوبہ محفوظ کریں", shareLink: "لنک کاپی کریں",
       exportPlan: "منصوبہ برآمد کریں (JSON)", printPdf: "پرنٹ / PDF",
       compareHeading: "۳۔ منصوبوں کا موازنہ",
+      disclaimer: "ڈیمو اعداد صرف مثال ہیں۔ ہمیشہ اپنے اخراجات، متوقع پیداوار اور موجودہ منڈی نرخ درج کریں۔ یہ آلہ مالی مشورہ نہیں دیتا۔",
+      shareHelp: "۱۰۰ = مالک کسان · ۵۰ = عام بٹائی حصہ",
+      markupHelp: "موسم کے لیے ادھار سے زائد ادائیگی",
+      riskSim: "خطرے کی نقل", riskSeasons: "(۲٬۰۰۰ موسم)",
+      riskNote: "یہ نقل پیداوار اور قیمت کو آپ کے اندازوں کے گرد بدلتی ہے۔ یہ خطرہ دکھاتی ہے، پیش گوئی نہیں۔",
+      sensitivity: "حساسیت", sensitivitySub: "پیداوار / قیمت بدلنے پر منافع",
+      sensitivityNote: "قطاریں: پیداوار کی تبدیلی۔ کالم: قیمت کی تبدیلی۔ سرخ خانے نقصان دکھاتے ہیں۔",
+      compareNote: "گندم کا منصوبہ محفوظ کریں، فصل اور اعداد بدلیں، دوبارہ محفوظ کریں — پھر بوائی سے پہلے منافع، بریک ایون اور خطرے کا موازنہ کریں۔",
+      thScenario: "منصوبہ", thAcres: "ایکڑ", thProfit: "منافع", thProfitAcre: "منافع فی ایکڑ",
+      thBreakEven: "بریک ایون قیمت", thChance: "منافع کا امکان",
+      voiceHint: "مثال: ”کھاد پر پانچ ہزار لگے“ — یا نیچے لکھیں۔",
     },
   };
 
@@ -538,6 +555,8 @@
     try {
       localStorage.setItem("fasal-munafa-lang", lang);
     } catch {}
+    if (typeof renderChips === "function") renderChips();
+    if (latest) renderBreakdown(latest.result);
   }
 
   const langBtn = $("langBtn");

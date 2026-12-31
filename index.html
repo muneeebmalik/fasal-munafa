@@ -8,7 +8,7 @@
       name="description"
       content="Plan a crop season before sowing: profit, break-even price and yield, batai share, udhaar cost, and Monte Carlo risk simulation. With Urdu voice cost entry."
     />
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <link rel="stylesheet" href="styles.css?v=5" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#144d29" />
@@ -26,8 +26,7 @@
           <span data-i18n="heroLede">A pre-season crop planner for Pakistani farmers. Compare crops, find your break-even price and yield, include batai share and udhaar cost, and see the risk — not just one hopeful number.</span>
         </p>
         <p class="disclaimer">
-          Demo figures are illustrative only. Always enter your own costs, expected
-          yield, and current mandi rate. This tool does not give financial advice.
+          <span data-i18n="disclaimer">Demo figures are illustrative only. Always enter your own costs, expected yield, and current mandi rate. This tool does not give financial advice.</span>
         </p>
       </div>
     </header>
@@ -73,7 +72,7 @@
         <div class="voice-box">
           <button id="voiceBtn" type="button" data-i18n="voiceBtn">🎙 Speak a cost in Urdu</button>
           <p id="voiceStatus">
-            Try: “khaad par paanch hazaar lagay” — or type a phrase below.
+            <span data-i18n="voiceHint">Try: “khaad par paanch hazaar lagay” — or type a phrase below.</span>
           </p>
           <div class="voice-row">
             <input
@@ -103,7 +102,7 @@
             <span data-i18n="revenueShare">Your share of crop revenue (%)</span>
             <input id="revenueSharePct" type="number" min="0" max="100" step="5" value="100" />
             <input type="range" min="0" max="100" step="5" value="100" data-range-for="revenueSharePct" aria-label="Revenue share slider" />
-            <small>100 = owner-farmer · 50 = typical batai/hari share</small>
+            <small><span data-i18n="shareHelp">100 = owner-farmer · 50 = typical batai/hari share</span></small>
           </label>
           <label>
             <span data-i18n="costShare">Your share of costs (%)</span>
@@ -117,7 +116,7 @@
           <label>
             <span data-i18n="markup">Seasonal markup on udhaar (%)</span>
             <input id="markupPct" type="number" min="0" step="1" value="0" />
-            <small>Extra you repay above the borrowed amount, for the season</small>
+            <small><span data-i18n="markupHelp">Extra you repay above the borrowed amount, for the season</span></small>
           </label>
         </div>
 
@@ -154,7 +153,7 @@
         </dl>
 
         <div class="risk">
-          <h3>Risk simulation <small>(2,000 seasons)</small></h3>
+          <h3><span data-i18n="riskSim">Risk simulation</span> <small data-i18n="riskSeasons">(2,000 seasons)</small></h3>
           <p class="chance"><strong id="chanceProfit">—</strong> <span data-i18n="chanceProfit">chance of profit</span></p>
           <canvas id="histogram" width="640" height="220" aria-label="Profit distribution chart"></canvas>
           <dl class="stats compact">
@@ -163,8 +162,7 @@
             <div><dt data-i18n="goodSeason">Good season (90th percentile)</dt><dd id="p90">—</dd></div>
           </dl>
           <p class="note">
-            Simulation varies yield and price around your estimates. It shows risk,
-            not a prediction.
+            <span data-i18n="riskNote">Simulation varies yield and price around your estimates. It shows risk, not a prediction.</span>
           </p>
         </div>
 
@@ -174,11 +172,11 @@
         </div>
 
         <div class="sensitivity">
-          <h3>Sensitivity <small>profit if yield / price change</small></h3>
+          <h3><span data-i18n="sensitivity">Sensitivity</span> <small data-i18n="sensitivitySub">profit if yield / price change</small></h3>
           <div class="table-wrap">
             <table id="sensitivityTable" aria-label="Profit sensitivity table"></table>
           </div>
-          <p class="note">Rows: yield change. Columns: price change. Red cells lose money.</p>
+          <p class="note"><span data-i18n="sensitivityNote">Rows: yield change. Columns: price change. Red cells lose money.</span></p>
         </div>
 
         <div class="actions">
@@ -193,19 +191,18 @@
       <section class="card wide reveal" aria-labelledby="compare-heading">
         <h2 id="compare-heading" data-i18n="compareHeading">3. Compare scenarios</h2>
         <p class="note">
-          Save a wheat plan, change the crop and numbers, save again — then compare
-          profit, break-even, and risk side by side before deciding what to sow.
+          <span data-i18n="compareNote">Save a wheat plan, change the crop and numbers, save again — then compare profit, break-even, and risk side by side before deciding what to sow.</span>
         </p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Scenario</th>
-                <th>Acres</th>
-                <th>Profit</th>
-                <th>Profit / acre</th>
-                <th>Break-even price</th>
-                <th>Chance of profit</th>
+                <th data-i18n="thScenario">Scenario</th>
+                <th data-i18n="thAcres">Acres</th>
+                <th data-i18n="thProfit">Profit</th>
+                <th data-i18n="thProfitAcre">Profit / acre</th>
+                <th data-i18n="thBreakEven">Break-even price</th>
+                <th data-i18n="thChance">Chance of profit</th>
                 <th></th>
               </tr>
             </thead>
@@ -227,7 +224,7 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <script src="src/calc.js?v=4"></script>
-    <script src="src/app.js?v=4"></script>
+    <script src="src/calc.js?v=5"></script>
+    <script src="src/app.js?v=5"></script>
   </body>
 </html>

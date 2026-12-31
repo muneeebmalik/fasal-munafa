@@ -1,10 +1,10 @@
-const CACHE = "fasal-munafa-v6";
+const CACHE = "fasal-munafa-v7";
 const ASSETS = [
   ".",
   "index.html",
-  "styles.css?v=4",
-  "src/calc.js?v=4",
-  "src/app.js?v=4",
+  "styles.css?v=5",
+  "src/calc.js?v=5",
+  "src/app.js?v=5",
   "manifest.json",
   "icon.svg",
 ];
