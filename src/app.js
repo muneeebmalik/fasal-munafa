@@ -97,7 +97,17 @@
   function drawHistogram(profits) {
     const canvas = $("histogram");
     const ctx = canvas.getContext("2d");
-    const { width, height } = canvas;
+    // HiDPI / Retina rendering: draw at device pixel ratio so bars and
+    // labels stay razor sharp instead of blurry/pixelated.
+    const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+    const width = canvas.clientWidth || 640;
+    const height = 220;
+    if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.height = `${height}px`;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
     if (!profits.length) return;
 
@@ -115,8 +125,14 @@
     buckets.forEach((count, i) => {
       const bucketMin = min + (i / buckets.length) * span;
       const barHeight = (count / peak) * (height - 36);
-      ctx.fillStyle = bucketMin < 0 ? "#c65a52" : "#2e7d46";
-      ctx.fillRect(i * barWidth + 2, height - 24 - barHeight, barWidth - 4, barHeight);
+      const grad = ctx.createLinearGradient(0, height - 24 - barHeight, 0, height - 24);
+      if (bucketMin < 0) { grad.addColorStop(0, "#e08a82"); grad.addColorStop(1, "#b3261e"); }
+      else { grad.addColorStop(0, "#57b877"); grad.addColorStop(1, "#1e6b3a"); }
+      ctx.fillStyle = grad;
+      const bx = i * barWidth + 2, by = height - 24 - barHeight, bw = barWidth - 4;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, Math.max(barHeight, 2), [5, 5, 0, 0]);
+      ctx.fill();
     });
 
     // Zero line
@@ -128,12 +144,12 @@
       ctx.lineTo(x, height - 24);
       ctx.stroke();
       ctx.fillStyle = "#1d2a1e";
-      ctx.font = "12px system-ui";
+      ctx.font = "600 12px Inter, system-ui, sans-serif";
       ctx.fillText("break-even", Math.min(x + 6, width - 76), 20);
     }
 
     ctx.fillStyle = "#5c6b5d";
-    ctx.font = "12px system-ui";
+    ctx.font = "600 12px Inter, system-ui, sans-serif";
     ctx.fillText(money(min), 6, height - 6);
     const maxLabel = money(max);
     ctx.fillText(maxLabel, width - ctx.measureText(maxLabel).width - 6, height - 6);
