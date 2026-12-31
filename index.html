@@ -8,7 +8,7 @@
       name="description"
       content="Plan a crop season before sowing: profit, break-even price and yield, batai share, udhaar cost, and Monte Carlo risk simulation. With Urdu voice cost entry."
     />
-    <link rel="stylesheet" href="styles.css?v=3" />
+    <link rel="stylesheet" href="styles.css?v=4" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#144d29" />
@@ -18,13 +18,12 @@
       <div class="wrap">
         <div class="hero-top">
           <p class="eyebrow">FasalMunafa · فصل منافع</p>
+          <button id="langBtn" type="button" class="theme-btn" aria-label="Toggle Urdu language">اردو</button>
           <button id="themeBtn" type="button" class="theme-btn" aria-label="Toggle dark mode">🌙 Dark</button>
         </div>
-        <h1>Know your munafa <span>before</span> you sow.</h1>
+        <h1 data-i18n="heroTitle">Know your munafa <span>before</span> you sow.</h1>
         <p class="lede">
-          A pre-season crop planner for Pakistani farmers. Compare crops, find your
-          break-even price and yield, include batai share and udhaar cost, and see
-          the risk — not just one hopeful number.
+          <span data-i18n="heroLede">A pre-season crop planner for Pakistani farmers. Compare crops, find your break-even price and yield, include batai share and udhaar cost, and see the risk — not just one hopeful number.</span>
         </p>
         <p class="disclaimer">
           Demo figures are illustrative only. Always enter your own costs, expected
@@ -35,9 +34,9 @@
 
     <main class="wrap layout">
       <section class="card reveal" aria-labelledby="plan-heading">
-        <h2 id="plan-heading">1. Your crop plan</h2>
+        <h2 id="plan-heading" data-i18n="planHeading">1. Your crop plan</h2>
 
-        <p class="field-label">Choose your crop</p>
+        <p class="field-label" data-i18n="chooseCrop">Choose your crop</p>
         <div id="cropChips" class="chips" role="group" aria-label="Choose crop"></div>
 
         <div class="grid two">
@@ -53,26 +52,26 @@
             </select>
           </label>
           <label>
-            Land (acres)
+            <span data-i18n="land">Land (acres)</span>
             <input id="acres" type="number" min="0" step="0.25" value="5" />
           </label>
           <label>
-            Expected yield (maund / acre)
+            <span data-i18n="yield">Expected yield (maund / acre)</span>
             <input id="yieldPerAcre" type="number" min="0" step="0.5" value="40" />
           </label>
           <label>
-            Expected price (Rs / maund)
+            <span data-i18n="price">Expected price (Rs / maund)</span>
             <input id="pricePerMaund" type="number" min="0" step="50" value="3500" />
           </label>
           <label>
-            By-product income (Rs / acre, e.g. bhusa)
+            <span data-i18n="byProduct">By-product income (Rs / acre, e.g. bhusa)</span>
             <input id="byProductPerAcre" type="number" min="0" step="100" value="0" />
           </label>
         </div>
 
-        <h3>Costs per acre (Rs)</h3>
+        <h3 data-i18n="costsHeading">Costs per acre (Rs)</h3>
         <div class="voice-box">
-          <button id="voiceBtn" type="button">🎙 Speak a cost in Urdu</button>
+          <button id="voiceBtn" type="button" data-i18n="voiceBtn">🎙 Speak a cost in Urdu</button>
           <p id="voiceStatus">
             Try: “khaad par paanch hazaar lagay” — or type a phrase below.
           </p>
@@ -83,54 +82,54 @@
               placeholder="e.g. beej par aath hazaar"
               aria-label="Type an Urdu cost phrase"
             />
-            <button id="voiceParseBtn" type="button">Add phrase</button>
+            <button id="voiceParseBtn" type="button" data-i18n="addPhrase">Add phrase</button>
           </div>
         </div>
 
         <div class="grid two" id="costGrid">
-          <label>Seed (بیج)<input data-cost="seed" type="number" min="0" step="100" value="5400" /></label>
-          <label>Fertiliser / Khaad (کھاد)<input data-cost="fertiliser" type="number" min="0" step="100" value="27000" /></label>
-          <label>Pesticide / Spray<input data-cost="pesticide" type="number" min="0" step="100" value="4000" /></label>
-          <label>Irrigation / Diesel / Bijli<input data-cost="irrigation" type="number" min="0" step="100" value="6200" /></label>
-          <label>Labour (مزدوری)<input data-cost="labour" type="number" min="0" step="100" value="8000" /></label>
-          <label>Machinery / Harvest<input data-cost="machinery" type="number" min="0" step="100" value="6000" /></label>
-          <label>Land rent / Theka<input data-cost="landRent" type="number" min="0" step="100" value="0" /></label>
-          <label>Other<input data-cost="other" type="number" min="0" step="100" value="0" /></label>
+          <label><span data-i18n="seed">Seed (بیج)</span><input data-cost="seed" type="number" min="0" step="100" value="5400" /></label>
+          <label><span data-i18n="fertiliser">Fertiliser / Khaad (کھاد)</span><input data-cost="fertiliser" type="number" min="0" step="100" value="27000" /></label>
+          <label><span data-i18n="pesticide">Pesticide / Spray</span><input data-cost="pesticide" type="number" min="0" step="100" value="4000" /></label>
+          <label><span data-i18n="irrigation">Irrigation / Diesel / Bijli</span><input data-cost="irrigation" type="number" min="0" step="100" value="6200" /></label>
+          <label><span data-i18n="labour">Labour (مزدوری)</span><input data-cost="labour" type="number" min="0" step="100" value="8000" /></label>
+          <label><span data-i18n="machinery">Machinery / Harvest</span><input data-cost="machinery" type="number" min="0" step="100" value="6000" /></label>
+          <label><span data-i18n="landRent">Land rent / Theka</span><input data-cost="landRent" type="number" min="0" step="100" value="0" /></label>
+          <label><span data-i18n="other">Other</span><input data-cost="other" type="number" min="0" step="100" value="0" /></label>
         </div>
 
-        <h3>Batai &amp; udhaar</h3>
+        <h3 data-i18n="bataiHeading">Batai &amp; udhaar</h3>
         <div class="grid two">
           <label>
-            Your share of crop revenue (%)
+            <span data-i18n="revenueShare">Your share of crop revenue (%)</span>
             <input id="revenueSharePct" type="number" min="0" max="100" step="5" value="100" />
             <input type="range" min="0" max="100" step="5" value="100" data-range-for="revenueSharePct" aria-label="Revenue share slider" />
             <small>100 = owner-farmer · 50 = typical batai/hari share</small>
           </label>
           <label>
-            Your share of costs (%)
+            <span data-i18n="costShare">Your share of costs (%)</span>
             <input id="costSharePct" type="number" min="0" max="100" step="5" value="100" />
             <input type="range" min="0" max="100" step="5" value="100" data-range-for="costSharePct" aria-label="Cost share slider" />
           </label>
           <label>
-            Amount borrowed / udhaar (Rs)
+            <span data-i18n="borrowed">Amount borrowed / udhaar (Rs)</span>
             <input id="borrowedAmount" type="number" min="0" step="1000" value="0" />
           </label>
           <label>
-            Seasonal markup on udhaar (%)
+            <span data-i18n="markup">Seasonal markup on udhaar (%)</span>
             <input id="markupPct" type="number" min="0" step="1" value="0" />
             <small>Extra you repay above the borrowed amount, for the season</small>
           </label>
         </div>
 
-        <h3>Risk assumptions</h3>
+        <h3 data-i18n="riskAssumptions">Risk assumptions</h3>
         <div class="grid two">
           <label>
-            Yield uncertainty (± %)
+            <span data-i18n="yieldUncertainty">Yield uncertainty (± %)</span>
             <input id="yieldVolatilityPct" type="number" min="0" max="80" step="5" value="20" />
             <input type="range" min="0" max="80" step="5" value="20" data-range-for="yieldVolatilityPct" aria-label="Yield uncertainty slider" />
           </label>
           <label>
-            Price uncertainty (± %)
+            <span data-i18n="priceUncertainty">Price uncertainty (± %)</span>
             <input id="priceVolatilityPct" type="number" min="0" max="80" step="5" value="15" />
             <input type="range" min="0" max="80" step="5" value="15" data-range-for="priceVolatilityPct" aria-label="Price uncertainty slider" />
           </label>
@@ -138,35 +137,40 @@
       </section>
 
       <section class="card results reveal" aria-labelledby="results-heading">
-        <h2 id="results-heading">2. Your result</h2>
+        <h2 id="results-heading" data-i18n="resultsHeading">2. Your result</h2>
         <div class="headline">
-          <p>Expected profit</p>
+          <p data-i18n="expectedProfit">Expected profit</p>
           <strong id="profit">—</strong>
           <span id="profitPerAcre">—</span>
         </div>
 
         <dl class="stats">
-          <div><dt>Total revenue (your share)</dt><dd id="farmerRevenue">—</dd></div>
-          <div><dt>Total cost (incl. udhaar markup)</dt><dd id="totalCost">—</dd></div>
-          <div><dt>Cost per acre</dt><dd id="costPerAcre">—</dd></div>
+          <div><dt data-i18n="totalRevenue">Total revenue (your share)</dt><dd id="farmerRevenue">—</dd></div>
+          <div><dt data-i18n="totalCost">Total cost (incl. udhaar markup)</dt><dd id="totalCost">—</dd></div>
+          <div><dt data-i18n="costPerAcre">Cost per acre</dt><dd id="costPerAcre">—</dd></div>
           <div><dt>ROI</dt><dd id="roi">—</dd></div>
-          <div><dt>Break-even price</dt><dd id="breakEvenPrice">—</dd></div>
-          <div><dt>Break-even yield</dt><dd id="breakEvenYield">—</dd></div>
+          <div><dt data-i18n="breakEvenPrice">Break-even price</dt><dd id="breakEvenPrice">—</dd></div>
+          <div><dt data-i18n="breakEvenYield">Break-even yield</dt><dd id="breakEvenYield">—</dd></div>
         </dl>
 
         <div class="risk">
           <h3>Risk simulation <small>(2,000 seasons)</small></h3>
-          <p class="chance"><strong id="chanceProfit">—</strong> chance of profit</p>
+          <p class="chance"><strong id="chanceProfit">—</strong> <span data-i18n="chanceProfit">chance of profit</span></p>
           <canvas id="histogram" width="640" height="220" aria-label="Profit distribution chart"></canvas>
           <dl class="stats compact">
-            <div><dt>Bad season (10th percentile)</dt><dd id="p10">—</dd></div>
-            <div><dt>Typical season (median)</dt><dd id="median">—</dd></div>
-            <div><dt>Good season (90th percentile)</dt><dd id="p90">—</dd></div>
+            <div><dt data-i18n="badSeason">Bad season (10th percentile)</dt><dd id="p10">—</dd></div>
+            <div><dt data-i18n="typicalSeason">Typical season (median)</dt><dd id="median">—</dd></div>
+            <div><dt data-i18n="goodSeason">Good season (90th percentile)</dt><dd id="p90">—</dd></div>
           </dl>
           <p class="note">
             Simulation varies yield and price around your estimates. It shows risk,
             not a prediction.
           </p>
+        </div>
+
+        <div class="breakdown">
+          <h3 data-i18n="breakdownHeading">Where the money goes</h3>
+          <div id="costBreakdown"></div>
         </div>
 
         <div class="sensitivity">
@@ -178,15 +182,16 @@
         </div>
 
         <div class="actions">
-          <button id="saveScenarioBtn" type="button">Save as scenario</button>
-          <button id="shareBtn" type="button">Copy share link</button>
-          <button id="exportBtn" type="button">Export plan (JSON)</button>
-          <button id="printBtn" type="button">Print / PDF</button>
+          <button id="saveScenarioBtn" type="button" data-i18n="saveScenario">Save as scenario</button>
+          <button id="shareBtn" type="button" data-i18n="shareLink">Copy share link</button>
+          <button id="whatsappBtn" type="button">💬 WhatsApp</button>
+          <button id="exportBtn" type="button" data-i18n="exportPlan">Export plan (JSON)</button>
+          <button id="printBtn" type="button" data-i18n="printPdf">Print / PDF</button>
         </div>
       </section>
 
       <section class="card wide reveal" aria-labelledby="compare-heading">
-        <h2 id="compare-heading">3. Compare scenarios</h2>
+        <h2 id="compare-heading" data-i18n="compareHeading">3. Compare scenarios</h2>
         <p class="note">
           Save a wheat plan, change the crop and numbers, save again — then compare
           profit, break-even, and risk side by side before deciding what to sow.
@@ -222,7 +227,7 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <script src="src/calc.js?v=3"></script>
-    <script src="src/app.js?v=3"></script>
+    <script src="src/calc.js?v=4"></script>
+    <script src="src/app.js?v=4"></script>
   </body>
 </html>

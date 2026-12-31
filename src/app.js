@@ -162,6 +162,34 @@
     $("sensitivityTable").innerHTML = header + rows;
   }
 
+  const COST_LABELS = {
+    seed: "Seed", fertiliser: "Fertiliser", pesticide: "Spray",
+    irrigation: "Irrigation", labour: "Labour", machinery: "Machinery",
+    landRent: "Land rent", other: "Other",
+  };
+
+  function renderBreakdown(result) {
+    const wrap = $("costBreakdown");
+    if (!wrap) return;
+    const entries = Object.entries(result.costsPerAcre)
+      .filter(([, value]) => value > 0)
+      .sort((a, b) => b[1] - a[1]);
+    if (!entries.length) {
+      wrap.innerHTML = '<p class="note">No costs entered yet.</p>';
+      return;
+    }
+    const max = entries[0][1];
+    wrap.innerHTML = entries
+      .map(
+        ([key, value]) => `<div class="breakdown-row">
+          <span class="bar-label">${COST_LABELS[key] || key}</span>
+          <span class="bar-track"><span class="bar-fill" style="display:block;width:${Math.max(4, (value / max) * 100)}%"></span></span>
+          <span class="bar-value">${money(value)}</span>
+        </div>`,
+      )
+      .join("");
+  }
+
   // Shareable plan links: encode the whole plan in URL parameters.
   const SHARE_FIELDS = [
     "crop", "acres", "yieldPerAcre", "pricePerMaund", "byProductPerAcre",
@@ -220,6 +248,7 @@
         : `${result.breakEvenYieldPerAcre.toFixed(1)} maund / acre`;
 
     renderSensitivity(input);
+    renderBreakdown(result);
     $("chanceProfit").textContent = pct(risk.probabilityOfProfitPct);
     $("p10").textContent = money(risk.p10Profit);
     $("median").textContent = money(risk.medianProfit);
@@ -380,6 +409,24 @@
     recognition.start();
   });
 
+  const whatsappBtn = $("whatsappBtn");
+  if (whatsappBtn) {
+    whatsappBtn.addEventListener("click", () => {
+      if (!latest) return;
+      const { input, result, risk } = latest;
+      const label = PRESETS[input.crop]?.label || "Custom crop";
+      const link = `${window.location.origin}${window.location.pathname}?${planToParams(input)}`;
+      const text = [
+        `🌾 FasalMunafa plan: ${label}, ${input.acres} acres`,
+        `Expected profit: ${money(result.profit)} (${money(result.profitPerAcre)}/acre)`,
+        `Break-even: ${money(result.breakEvenPricePerMaund)}/maund`,
+        `Chance of profit: ${risk.probabilityOfProfitPct.toFixed(0)}%`,
+        link,
+      ].join("\n");
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+    });
+  }
+
   $("crop").addEventListener("change", (event) => {
     applyPreset(event.target.value);
     update();
@@ -426,6 +473,84 @@
       range.value = target.value;
     });
   });
+
+  // Urdu / English interface toggle
+  const I18N = {
+    en: {
+      heroTitle: "Know your munafa <span>before</span> you sow.",
+      heroLede: "A pre-season crop planner for Pakistani farmers. Compare crops, find your break-even price and yield, include batai share and udhaar cost, and see the risk — not just one hopeful number.",
+      planHeading: "1. Your crop plan", chooseCrop: "Choose your crop",
+      land: "Land (acres)", yield: "Expected yield (maund / acre)",
+      price: "Expected price (Rs / maund)", byProduct: "By-product income (Rs / acre, e.g. bhusa)",
+      costsHeading: "Costs per acre (Rs)", voiceBtn: "🎙 Speak a cost in Urdu", addPhrase: "Add phrase",
+      seed: "Seed (بیج)", fertiliser: "Fertiliser / Khaad (کھاد)", pesticide: "Pesticide / Spray",
+      irrigation: "Irrigation / Diesel / Bijli", labour: "Labour (مزدوری)",
+      machinery: "Machinery / Harvest", landRent: "Land rent / Theka", other: "Other",
+      bataiHeading: "Batai & udhaar", revenueShare: "Your share of crop revenue (%)",
+      costShare: "Your share of costs (%)", borrowed: "Amount borrowed / udhaar (Rs)",
+      markup: "Seasonal markup on udhaar (%)", riskAssumptions: "Risk assumptions",
+      yieldUncertainty: "Yield uncertainty (± %)", priceUncertainty: "Price uncertainty (± %)",
+      resultsHeading: "2. Your result", expectedProfit: "Expected profit",
+      totalRevenue: "Total revenue (your share)", totalCost: "Total cost (incl. udhaar markup)",
+      costPerAcre: "Cost per acre", breakEvenPrice: "Break-even price", breakEvenYield: "Break-even yield",
+      chanceProfit: "chance of profit", badSeason: "Bad season (10th percentile)",
+      typicalSeason: "Typical season (median)", goodSeason: "Good season (90th percentile)",
+      breakdownHeading: "Where the money goes",
+      saveScenario: "Save as scenario", shareLink: "Copy share link",
+      exportPlan: "Export plan (JSON)", printPdf: "Print / PDF",
+      compareHeading: "3. Compare scenarios",
+    },
+    ur: {
+      heroTitle: "بوائی سے <span>پہلے</span> اپنا منافع جانیں۔",
+      heroLede: "پاکستانی کسانوں کے لیے فصل کی منصوبہ بندی۔ فصلوں کا موازنہ کریں، بریک ایون قیمت اور پیداوار جانیں، بٹائی اور ادھار کی لاگت شامل کریں، اور خطرہ بھی دیکھیں۔",
+      planHeading: "۱۔ آپ کی فصل کا منصوبہ", chooseCrop: "اپنی فصل منتخب کریں",
+      land: "زمین (ایکڑ)", yield: "متوقع پیداوار (من فی ایکڑ)",
+      price: "متوقع قیمت (روپے فی من)", byProduct: "ضمنی آمدنی (روپے فی ایکڑ، مثلاً بھوسا)",
+      costsHeading: "فی ایکڑ اخراجات (روپے)", voiceBtn: "🎙 اردو میں خرچ بولیں", addPhrase: "شامل کریں",
+      seed: "بیج", fertiliser: "کھاد", pesticide: "اسپرے / دوائی",
+      irrigation: "پانی / ڈیزل / بجلی", labour: "مزدوری",
+      machinery: "مشینری / کٹائی", landRent: "ٹھیکہ / کرایہ", other: "دیگر",
+      bataiHeading: "بٹائی اور ادھار", revenueShare: "فصل کی آمدنی میں آپ کا حصہ (%)",
+      costShare: "اخراجات میں آپ کا حصہ (%)", borrowed: "ادھار کی رقم (روپے)",
+      markup: "ادھار پر موسمی منافع (%)", riskAssumptions: "خطرے کے اندازے",
+      yieldUncertainty: "پیداوار میں غیر یقینی (± %)", priceUncertainty: "قیمت میں غیر یقینی (± %)",
+      resultsHeading: "۲۔ آپ کا نتیجہ", expectedProfit: "متوقع منافع",
+      totalRevenue: "کل آمدنی (آپ کا حصہ)", totalCost: "کل لاگت (ادھار سمیت)",
+      costPerAcre: "فی ایکڑ لاگت", breakEvenPrice: "بریک ایون قیمت", breakEvenYield: "بریک ایون پیداوار",
+      chanceProfit: "منافع کا امکان", badSeason: "برا موسم (۱۰واں درجہ)",
+      typicalSeason: "عام موسم (درمیانی)", goodSeason: "اچھا موسم (۹۰واں درجہ)",
+      breakdownHeading: "پیسہ کہاں جاتا ہے",
+      saveScenario: "منصوبہ محفوظ کریں", shareLink: "لنک کاپی کریں",
+      exportPlan: "منصوبہ برآمد کریں (JSON)", printPdf: "پرنٹ / PDF",
+      compareHeading: "۳۔ منصوبوں کا موازنہ",
+    },
+  };
+
+  function applyLanguage(lang) {
+    document.documentElement.lang = lang === "ur" ? "ur" : "en";
+    document.documentElement.dir = lang === "ur" ? "rtl" : "ltr";
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const text = I18N[lang][el.dataset.i18n];
+      if (text) el.innerHTML = text;
+    });
+    const langBtn = $("langBtn");
+    if (langBtn) langBtn.textContent = lang === "ur" ? "English" : "اردو";
+    try {
+      localStorage.setItem("fasal-munafa-lang", lang);
+    } catch {}
+  }
+
+  const langBtn = $("langBtn");
+  if (langBtn) {
+    let savedLang = "en";
+    try {
+      savedLang = localStorage.getItem("fasal-munafa-lang") || "en";
+    } catch {}
+    if (savedLang === "ur") applyLanguage("ur");
+    langBtn.addEventListener("click", () => {
+      applyLanguage(document.documentElement.lang === "ur" ? "en" : "ur");
+    });
+  }
 
   // Dark mode toggle (remembered)
   const themeBtn = $("themeBtn");

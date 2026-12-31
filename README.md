@@ -31,6 +31,8 @@ Digital khata/ledger apps for farmers already exist, including voice-based ones.
 - Shareable plan links (whole plan encoded in the URL)
 - Offline-first PWA: installable, works without internet after first visit
 - Polished UI: animated gradient hero, glass cards, crop selection chips, sliders, dark mode, toast notifications, animated profit counter, scroll-reveal transitions (with reduced-motion support)
+- Urdu (اردو) interface toggle with full RTL layout
+- Cost breakdown chart (“where the money goes”) and one-tap WhatsApp plan sharing
 - Export plan as JSON, print/PDF view
 - Roman-Urdu phrase parser with unit tests; browser speech recognition (`ur-PK`) where available, typed fallback everywhere
 
@@ -86,7 +88,7 @@ docs/PRODUCT.md     product rationale, competitors, roadmap
 
 ## Roadmap
 
-- [ ] Urdu script (اردو) interface toggle with RTL layout
+- [x] Urdu script (اردو) interface toggle with RTL layout
 - [ ] Punjabi voice phrases
 - [x] Offline-first PWA
 - [x] Urdu farm-phrase dataset + parser accuracy benchmark (initial 20 phrases)
