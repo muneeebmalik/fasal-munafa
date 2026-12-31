@@ -8,13 +8,18 @@
       name="description"
       content="Plan a crop season before sowing: profit, break-even price and yield, batai share, udhaar cost, and Monte Carlo risk simulation. With Urdu voice cost entry."
     />
-    <link rel="stylesheet" href="styles.css?v=5" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css?v=6" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#144d29" />
   </head>
   <body>
     <header class="hero">
+      <div class="hero-field" aria-hidden="true"></div>
+      <div class="hero-sun" aria-hidden="true"></div>
       <div class="wrap">
         <div class="hero-top">
           <p class="eyebrow">FasalMunafa · فصل منافع</p>
@@ -25,6 +30,9 @@
         <p class="lede">
           <span data-i18n="heroLede">A pre-season crop planner for Pakistani farmers. Compare crops, find your break-even price and yield, include batai share and udhaar cost, and see the risk — not just one hopeful number.</span>
         </p>
+        <div class="hero-pills" aria-hidden="true">
+          <span>🌾 Break-even price</span><span>📉 Risk simulation</span><span>🎙 Urdu voice</span><span>🤝 Batai &amp; udhaar</span>
+        </div>
         <p class="disclaimer">
           <span data-i18n="disclaimer">Demo figures are illustrative only. Always enter your own costs, expected yield, and current mandi rate. This tool does not give financial advice.</span>
         </p>
@@ -138,9 +146,12 @@
       <section class="card results reveal" aria-labelledby="results-heading">
         <h2 id="results-heading" data-i18n="resultsHeading">2. Your result</h2>
         <div class="headline">
-          <p data-i18n="expectedProfit">Expected profit</p>
-          <strong id="profit">—</strong>
-          <span id="profitPerAcre">—</span>
+          <div class="donut" id="roiDonut" aria-hidden="true"><span id="roiDonutText">—</span><small>ROI</small></div>
+          <div class="headline-text">
+            <p data-i18n="expectedProfit">Expected profit</p>
+            <strong id="profit">—</strong>
+            <span id="profitPerAcre">—</span>
+          </div>
         </div>
 
         <dl class="stats">
@@ -224,7 +235,7 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <script src="src/calc.js?v=5"></script>
-    <script src="src/app.js?v=5"></script>
+    <script src="src/calc.js?v=6"></script>
+    <script src="src/app.js?v=6"></script>
   </body>
 </html>

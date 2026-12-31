@@ -237,6 +237,13 @@
     $("totalCost").textContent = money(result.totalCost);
     $("costPerAcre").textContent = money(result.costPerAcreTotal);
     $("roi").textContent = pct(result.roiPct);
+    const donut = $("roiDonut");
+    if (donut) {
+      const roiVal = result.roiPct == null ? 0 : result.roiPct;
+      const fill = Math.max(0, Math.min(100, roiVal));
+      donut.style.background = `conic-gradient(${roiVal < 0 ? "#b3261e" : "#2e7d46"} ${fill * 3.6}deg, rgba(30,107,58,0.15) 0deg)`;
+      $("roiDonutText").textContent = pct(result.roiPct);
+    }
     $("breakEvenPrice").textContent =
       result.breakEvenPricePerMaund === null
         ? "—"
