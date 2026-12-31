@@ -68,7 +68,12 @@ class SavePlanRequest(BaseModel):
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "service": "fasal-munafa-api", "version": app.version}
+    return {
+        "status": "ok",
+        "service": "fasal-munafa-api",
+        "version": app.version,
+        "database": "mongodb" if db.using_mongo() else "sqlite",
+    }
 
 
 @app.post("/api/calculate")
@@ -105,7 +110,7 @@ def get_plans() -> list[dict]:
 
 
 @app.get("/api/plans/{plan_id}")
-def get_plan(plan_id: int) -> dict:
+def get_plan(plan_id: str) -> dict:
     plan = db.get_plan(plan_id)
     if not plan:
         raise HTTPException(status_code=404, detail="Plan not found")
@@ -113,6 +118,6 @@ def get_plan(plan_id: int) -> dict:
 
 
 @app.delete("/api/plans/{plan_id}", status_code=204)
-def delete_plan(plan_id: int) -> None:
+def delete_plan(plan_id: str) -> None:
     if not db.delete_plan(plan_id):
         raise HTTPException(status_code=404, detail="Plan not found")

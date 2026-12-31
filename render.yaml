@@ -10,5 +10,5 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.7
-      - key: FASAL_DB_PATH
-        value: /tmp/fasal.db
+      - key: MONGODB_URI
+        sync: false

@@ -90,7 +90,7 @@ docs/PRODUCT.md     product rationale, competitors, roadmap
 
 ## Backend API
 
-A FastAPI + SQLite backend lives in [`backend/`](backend/README.md): calculate,
+A FastAPI backend (MongoDB Atlas or SQLite) lives in [`backend/`](backend/README.md): calculate,
 simulate, parse-Urdu, and saved-plans CRUD endpoints, with tests and a
 Dockerfile. The frontend works without it; run the backend to save plans
 server-side.
@@ -108,7 +108,7 @@ uvicorn app.main:app --reload --port 8000   # docs at /docs
 - [x] Urdu farm-phrase dataset + parser accuracy benchmark (initial 20 phrases)
 - [ ] Receipt photo OCR for input purchases
 - [ ] Optional mandi price reference data with source + date shown
-- [x] FastAPI backend with saved plans (SQLite, Docker, tests)
+- [x] FastAPI backend with saved plans (MongoDB/SQLite, Docker, tests)
 - [ ] Deploy backend + user accounts and shareable report links
 - [ ] Expand phrase dataset with real field recordings and accents
 

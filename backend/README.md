@@ -1,6 +1,6 @@
 # FasalMunafa Backend
 
-FastAPI + SQLite backend for FasalMunafa. The frontend works fully without it
+FastAPI backend with MongoDB (Atlas) or SQLite storage for FasalMunafa. The frontend works fully without it
 (static GitHub Pages demo); the backend adds saved plans and a server-side API
 with the same calculation engine.
 
@@ -44,7 +44,9 @@ docker run -p 8000:8000 -v fasal-data:/data fasal-munafa-api
 
 ## Notes
 
-- SQLite database path: `FASAL_DB_PATH` env var (default `backend/fasal.db`).
+- Database: set `MONGODB_URI` to a MongoDB Atlas connection string to use
+  MongoDB (recommended for deployment, plans persist). Without it, the API
+  falls back to SQLite at `FASAL_DB_PATH` (default `backend/fasal.db`).
 - CORS is open for the demo frontend; restrict origins and add authentication
   before storing real user data in production.
 - Calculation logic in `app/calc.py` mirrors `src/calc.js`; tests assert both
