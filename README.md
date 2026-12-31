@@ -21,6 +21,10 @@ Digital khata/ledger apps for farmers already exist, including voice-based ones.
 - **Crop scenario comparison** — save wheat vs cotton vs maize plans and compare profit, break-even, and risk side by side
 - **Urdu voice cost entry** — say or type “khaad par paanch hazaar lagay” and the parser extracts amount + category
 
+## Screenshot
+
+![FasalMunafa home screen](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2Ffasal-munafa%2F&screenshot=true&meta=false&embed=screenshot.url)
+
 ## Features
 
 - Crop presets (wheat, cotton/phutti, rice, maize, sugarcane) with editable illustrative figures
