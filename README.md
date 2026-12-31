@@ -27,6 +27,9 @@ Digital khata/ledger apps for farmers already exist, including voice-based ones.
 - Profit, profit per acre, ROI, break-even price, break-even yield
 - Risk histogram with break-even line
 - Save/compare scenarios in the browser (localStorage)
+- Sensitivity table: profit when yield and price move ±10–20%
+- Shareable plan links (whole plan encoded in the URL)
+- Offline-first PWA: installable, works without internet after first visit
 - Export plan as JSON, print/PDF view
 - Roman-Urdu phrase parser with unit tests; browser speech recognition (`ur-PK`) where available, typed fallback everywhere
 
@@ -45,9 +48,12 @@ Or open `index.html` directly in a browser. For GitHub Pages, publish the reposi
 
 ```bash
 npm test
+npm run eval
 ```
 
-Tests cover profit/break-even maths, batai shares, udhaar markup, reproducible Monte Carlo simulation, and Roman-Urdu phrase parsing.
+Tests cover profit/break-even maths, batai shares, udhaar markup, reproducible Monte Carlo simulation, sensitivity analysis, and Roman-Urdu phrase parsing. CI runs both on every push.
+
+The Urdu parser is evaluated against a labelled set of 20 Roman-Urdu cost phrases in `data/urdu-phrases.json`: currently **20/20 exact matches** on amount and category. This is a small in-house set, not a real-world accuracy claim — expanding it with field recordings is on the roadmap.
 
 ## How the maths works
 
@@ -70,6 +76,10 @@ styles.css          styling (responsive + print)
 src/calc.js         pure calculation engine + Urdu parser (browser + Node)
 src/app.js          UI wiring, histogram, scenarios, voice entry
 tests/calc.test.js  Node test suite
+data/urdu-phrases.json  labelled parser benchmark phrases
+scripts/eval-parser.js  parser accuracy evaluation
+manifest.json, sw.js    offline PWA support
+.github/workflows/ci.yml  CI: tests + parser evaluation
 docs/PRODUCT.md     product rationale, competitors, roadmap
 ```
 
@@ -77,11 +87,12 @@ docs/PRODUCT.md     product rationale, competitors, roadmap
 
 - [ ] Urdu script (اردو) interface toggle with RTL layout
 - [ ] Punjabi voice phrases
-- [ ] Offline-first PWA with install prompt
+- [x] Offline-first PWA
+- [x] Urdu farm-phrase dataset + parser accuracy benchmark (initial 20 phrases)
 - [ ] Receipt photo OCR for input purchases
 - [ ] Optional mandi price reference data with source + date shown
 - [ ] FastAPI backend with saved plans and shareable report links
-- [ ] Public Urdu farm-phrase dataset + parser accuracy benchmark
+- [ ] Expand phrase dataset with real field recordings and accents
 
 ## Limitations
 

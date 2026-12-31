@@ -9,6 +9,9 @@
       content="Plan a crop season before sowing: profit, break-even price and yield, batai share, udhaar cost, and Monte Carlo risk simulation. With Urdu voice cost entry."
     />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#144d29" />
   </head>
   <body>
     <header class="hero">
@@ -156,8 +159,17 @@
           </p>
         </div>
 
+        <div class="sensitivity">
+          <h3>Sensitivity <small>profit if yield / price change</small></h3>
+          <div class="table-wrap">
+            <table id="sensitivityTable" aria-label="Profit sensitivity table"></table>
+          </div>
+          <p class="note">Rows: yield change. Columns: price change. Red cells lose money.</p>
+        </div>
+
         <div class="actions">
           <button id="saveScenarioBtn" type="button">Save as scenario</button>
+          <button id="shareBtn" type="button">Copy share link</button>
           <button id="exportBtn" type="button">Export plan (JSON)</button>
           <button id="printBtn" type="button">Print / PDF</button>
         </div>

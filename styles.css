@@ -139,7 +139,7 @@ button:hover { background: var(--green-dark); }
 .note { color: var(--muted); font-size: 0.92rem; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-.actions button:nth-child(2), .actions button:nth-child(3) {
+.actions button:not(:first-child) {
   background: #fff;
   color: var(--green-dark);
   border: 1px solid var(--green);
@@ -151,6 +151,14 @@ th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--li
 th { color: var(--muted); font-size: 0.9rem; }
 td.empty { color: var(--muted); text-align: center; }
 td button { padding: 6px 12px; background: #fff; color: var(--danger); border: 1px solid var(--danger); }
+
+.sensitivity { margin-top: 8px; }
+#sensitivityTable { min-width: 520px; font-size: 0.88rem; }
+#sensitivityTable th, #sensitivityTable td { padding: 7px 8px; text-align: right; }
+#sensitivityTable th:first-child, #sensitivityTable td:first-child { text-align: left; }
+#sensitivityTable td.loss { color: var(--danger); font-weight: 700; }
+#sensitivityTable td.gain { color: var(--green-dark); }
+#sensitivityTable td.base { background: #eef5ee; font-weight: 800; }
 
 .footer { padding: 26px 20px 44px; color: var(--muted); }
 

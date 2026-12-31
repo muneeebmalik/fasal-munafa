@@ -166,6 +166,24 @@ function simulateRisk(input = {}, options = {}) {
   };
 }
 
+/**
+ * Sensitivity grid: profit when yield and price move by given percentages.
+ * Returns rows per yield shock, each with profit per price shock.
+ */
+function sensitivityGrid(input = {}, shocks = [-20, -10, 0, 10, 20]) {
+  return shocks.map((yieldShockPct) => ({
+    yieldShockPct,
+    cells: shocks.map((priceShockPct) => {
+      const result = calculatePlan({
+        ...input,
+        yieldPerAcre: num(input.yieldPerAcre) * (1 + yieldShockPct / 100),
+        pricePerMaund: num(input.pricePerMaund) * (1 + priceShockPct / 100),
+      });
+      return { priceShockPct, profit: result.profit };
+    }),
+  }));
+}
+
 const URDU_NUMBER_WORDS = {
   aik: 1,
   ek: 1,
@@ -277,6 +295,7 @@ const api = {
   COST_FIELDS,
   calculatePlan,
   simulateRisk,
+  sensitivityGrid,
   parseUrduCostPhrase,
   seededRandom,
 };

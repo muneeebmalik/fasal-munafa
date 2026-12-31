@@ -1,6 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { calculatePlan, simulateRisk, parseUrduCostPhrase } = require("../src/calc.js");
+const {
+  calculatePlan,
+  simulateRisk,
+  sensitivityGrid,
+  parseUrduCostPhrase,
+} = require("../src/calc.js");
+const phrases = require("../data/urdu-phrases.json");
 
 const wheat = {
   acres: 5,
@@ -84,6 +90,24 @@ test("parses Roman-Urdu cost phrases", () => {
   assert.equal(parseUrduCostPhrase("do lakh").amount, 200000);
   assert.equal(parseUrduCostPhrase("spray par 2 hazaar").amount, 2000);
   assert.equal(parseUrduCostPhrase("spray par 2 hazaar").category, "pesticide");
+});
+
+test("sensitivity grid is monotonic in yield and price", () => {
+  const grid = sensitivityGrid(wheat, [-20, 0, 20]);
+  assert.equal(grid.length, 3);
+  // Centre cell equals the base plan.
+  assert.equal(grid[1].cells[1].profit, calculatePlan(wheat).profit);
+  // Profit rises with price across a row and with yield down a column.
+  assert.ok(grid[1].cells[0].profit < grid[1].cells[2].profit);
+  assert.ok(grid[0].cells[1].profit < grid[2].cells[1].profit);
+});
+
+test("parser matches the labelled Urdu phrase dataset", () => {
+  for (const phrase of phrases) {
+    const parsed = parseUrduCostPhrase(phrase.text);
+    assert.equal(parsed.amount, phrase.amount, phrase.text);
+    assert.equal(parsed.category, phrase.category, phrase.text);
+  }
 });
 
 test("handles empty input without NaN", () => {

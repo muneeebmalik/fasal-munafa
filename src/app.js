@@ -1,5 +1,6 @@
 (function () {
-  const { calculatePlan, simulateRisk, parseUrduCostPhrase } = window.FasalMunafaCalc;
+  const { calculatePlan, simulateRisk, sensitivityGrid, parseUrduCostPhrase } =
+    window.FasalMunafaCalc;
 
   const PRESETS = {
     wheat: {
@@ -108,6 +109,55 @@
     ctx.fillText(maxLabel, width - ctx.measureText(maxLabel).width - 6, height - 6);
   }
 
+  function renderSensitivity(input) {
+    const shocks = [-20, -10, 0, 10, 20];
+    const grid = sensitivityGrid(input, shocks);
+    const header = `<tr><th>Yield \\ Price</th>${shocks
+      .map((s) => `<th>${s > 0 ? "+" : ""}${s}%</th>`)
+      .join("")}</tr>`;
+    const rows = grid
+      .map(
+        (row) => `<tr><th>${row.yieldShockPct > 0 ? "+" : ""}${row.yieldShockPct}%</th>${row.cells
+          .map((cell) => {
+            const cls = [
+              cell.profit < 0 ? "loss" : "gain",
+              row.yieldShockPct === 0 && cell.priceShockPct === 0 ? "base" : "",
+            ].join(" ");
+            return `<td class="${cls}">${money(cell.profit)}</td>`;
+          })
+          .join("")}</tr>`,
+      )
+      .join("");
+    $("sensitivityTable").innerHTML = header + rows;
+  }
+
+  // Shareable plan links: encode the whole plan in URL parameters.
+  const SHARE_FIELDS = [
+    "crop", "acres", "yieldPerAcre", "pricePerMaund", "byProductPerAcre",
+    "revenueSharePct", "costSharePct", "borrowedAmount", "markupPct",
+  ];
+
+  function planToParams(input) {
+    const params = new URLSearchParams();
+    SHARE_FIELDS.forEach((field) => params.set(field, input[field]));
+    Object.entries(input.costsPerAcre).forEach(([key, value]) =>
+      params.set(`c_${key}`, value),
+    );
+    return params;
+  }
+
+  function loadPlanFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("acres")) return;
+    SHARE_FIELDS.forEach((field) => {
+      if (params.has(field) && $(field)) $(field).value = params.get(field);
+    });
+    document.querySelectorAll("[data-cost]").forEach((el) => {
+      const key = `c_${el.dataset.cost}`;
+      if (params.has(key)) el.value = params.get(key);
+    });
+  }
+
   let latest = null;
 
   function update() {
@@ -138,6 +188,7 @@
         ? "—"
         : `${result.breakEvenYieldPerAcre.toFixed(1)} maund / acre`;
 
+    renderSensitivity(input);
     $("chanceProfit").textContent = pct(risk.probabilityOfProfitPct);
     $("p10").textContent = money(risk.p10Profit);
     $("median").textContent = money(risk.medianProfit);
@@ -236,6 +287,18 @@
 
   $("printBtn").addEventListener("click", () => window.print());
 
+  $("shareBtn").addEventListener("click", async () => {
+    if (!latest) return;
+    const url = `${window.location.origin}${window.location.pathname}?${planToParams(latest.input)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      $("shareBtn").textContent = "Link copied ✓";
+    } catch {
+      window.prompt("Copy your share link:", url);
+    }
+    setTimeout(() => ($("shareBtn").textContent = "Copy share link"), 2500);
+  });
+
   // Urdu voice / phrase entry
   function applyPhrase(text) {
     const parsed = parseUrduCostPhrase(text);
@@ -293,6 +356,12 @@
     el.addEventListener("input", update);
   });
 
+  loadPlanFromUrl();
   renderScenarios();
   update();
+
+  // Offline support (PWA): cache the app shell after first visit.
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
 })();
