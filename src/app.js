@@ -36,6 +36,36 @@
   };
 
   const $ = (id) => document.getElementById(id);
+
+  // Toast notifications
+  let toastTimer = null;
+  function showToast(message) {
+    const toast = $("toast");
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+  }
+
+  // Animated profit number
+  let displayedProfit = 0;
+  let profitAnimation = null;
+  function animateProfit(target) {
+    const el = $("profit");
+    const from = displayedProfit;
+    const start = performance.now();
+    const duration = 450;
+    cancelAnimationFrame(profitAnimation);
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      displayedProfit = from + (target - from) * eased;
+      el.textContent = money(displayedProfit);
+      if (t < 1) profitAnimation = requestAnimationFrame(step);
+    };
+    profitAnimation = requestAnimationFrame(step);
+  }
   const money = (value) =>
     value === null || value === undefined || !Number.isFinite(value)
       ? "—"
@@ -173,7 +203,7 @@
     latest = { input, result, risk };
 
     const profitEl = $("profit");
-    profitEl.textContent = money(result.profit);
+    animateProfit(result.profit);
     profitEl.classList.toggle("negative", result.profit < 0);
     $("profitPerAcre").textContent = `${money(result.profitPerAcre)} per acre`;
     $("farmerRevenue").textContent = money(result.farmerRevenue);
@@ -265,6 +295,7 @@
     });
     saveScenarios(scenarios);
     renderScenarios();
+    showToast(`Saved ${presetLabel} scenario ✓`);
   });
 
   $("exportBtn").addEventListener("click", () => {
@@ -294,6 +325,7 @@
     try {
       await navigator.clipboard.writeText(url);
       $("shareBtn").textContent = "Link copied ✓";
+      showToast("Share link copied ✓");
     } catch {
       window.prompt("Copy your share link:", url);
     }
@@ -357,7 +389,83 @@
     el.addEventListener("input", update);
   });
 
+  // Crop chips (clickable alternative to the dropdown)
+  const CROP_CHIPS = [
+    ["wheat", "🌾 Wheat"],
+    ["cotton", "☁️ Cotton"],
+    ["rice", "🍚 Rice"],
+    ["maize", "🌽 Maize"],
+    ["sugarcane", "🎋 Sugarcane"],
+    ["custom", "✏️ Custom"],
+  ];
+  function renderChips() {
+    const wrap = $("cropChips");
+    if (!wrap) return;
+    wrap.innerHTML = CROP_CHIPS.map(
+      ([value, label]) =>
+        `<button type="button" class="chip${$("crop").value === value ? " active" : ""}" data-crop="${value}">${label}</button>`,
+    ).join("");
+    wrap.querySelectorAll("[data-crop]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        $("crop").value = chip.dataset.crop;
+        applyPreset(chip.dataset.crop);
+        renderChips();
+        update();
+        showToast(`${chip.textContent.trim()} selected`);
+      });
+    });
+  }
+
+  // Sliders synced with number inputs
+  document.querySelectorAll("[data-range-for]").forEach((range) => {
+    const target = $(range.dataset.rangeFor);
+    range.addEventListener("input", () => {
+      target.value = range.value;
+    });
+    target.addEventListener("input", () => {
+      range.value = target.value;
+    });
+  });
+
+  // Dark mode toggle (remembered)
+  const themeBtn = $("themeBtn");
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    if (themeBtn) themeBtn.textContent = theme === "dark" ? "☀️ Light" : "🌙 Dark";
+    try {
+      localStorage.setItem("fasal-munafa-theme", theme);
+    } catch {}
+  }
+  if (themeBtn) {
+    let savedTheme = "light";
+    try {
+      savedTheme = localStorage.getItem("fasal-munafa-theme") || "light";
+    } catch {}
+    applyTheme(savedTheme);
+    themeBtn.addEventListener("click", () => {
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+    });
+  }
+
+  // Reveal cards on scroll
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            observer.unobserve(entry.target);
+          }
+        }),
+      { threshold: 0.08 },
+    );
+    document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
+  } else {
+    document.querySelectorAll(".reveal").forEach((el) => el.classList.add("visible"));
+  }
+
   loadPlanFromUrl();
+  renderChips();
   renderScenarios();
   update();
 

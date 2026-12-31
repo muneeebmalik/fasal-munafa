@@ -30,6 +30,7 @@ Digital khata/ledger apps for farmers already exist, including voice-based ones.
 - Sensitivity table: profit when yield and price move ±10–20%
 - Shareable plan links (whole plan encoded in the URL)
 - Offline-first PWA: installable, works without internet after first visit
+- Polished UI: animated gradient hero, glass cards, crop selection chips, sliders, dark mode, toast notifications, animated profit counter, scroll-reveal transitions (with reduced-motion support)
 - Export plan as JSON, print/PDF view
 - Roman-Urdu phrase parser with unit tests; browser speech recognition (`ur-PK`) where available, typed fallback everywhere
 
