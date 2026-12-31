@@ -1,0 +1,289 @@
+/**
+ * FasalMunafa calculation engine.
+ * Pure functions, shared by the browser UI and Node tests.
+ */
+
+const COST_FIELDS = [
+  "seed",
+  "fertiliser",
+  "pesticide",
+  "irrigation",
+  "labour",
+  "machinery",
+  "landRent",
+  "other",
+];
+
+function num(value, fallback = 0) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+/**
+ * Calculate a pre-season crop plan.
+ *
+ * Input units:
+ * - acres: total land area
+ * - yieldPerAcre: maund per acre (1 maund = 40 kg)
+ * - pricePerMaund: PKR per maund
+ * - costsPerAcre: object of PKR-per-acre cost heads
+ * - byProductPerAcre: PKR per acre (e.g. straw/bhusa)
+ * - revenueSharePct: % of crop revenue kept by the farmer (100 = owner-farmer,
+ *   50 = typical batai/hari share)
+ * - costSharePct: % of production costs borne by the farmer
+ * - borrowedAmount: PKR borrowed for the season (udhaar)
+ * - markupPct: total seasonal markup/interest on the borrowed amount, in %
+ */
+function calculatePlan(input = {}) {
+  const acres = Math.max(0, num(input.acres));
+  const yieldPerAcre = Math.max(0, num(input.yieldPerAcre));
+  const pricePerMaund = Math.max(0, num(input.pricePerMaund));
+  const byProductPerAcre = Math.max(0, num(input.byProductPerAcre));
+  const revenueShare = clamp(num(input.revenueSharePct, 100), 0, 100) / 100;
+  const costShare = clamp(num(input.costSharePct, 100), 0, 100) / 100;
+  const borrowedAmount = Math.max(0, num(input.borrowedAmount));
+  const markupPct = Math.max(0, num(input.markupPct));
+
+  const costsPerAcre = {};
+  let costPerAcreTotal = 0;
+  for (const field of COST_FIELDS) {
+    const value = Math.max(0, num(input.costsPerAcre?.[field]));
+    costsPerAcre[field] = value;
+    costPerAcreTotal += value;
+  }
+
+  const totalYieldMaund = acres * yieldPerAcre;
+  const grossRevenue = totalYieldMaund * pricePerMaund + acres * byProductPerAcre;
+  const farmerRevenue = grossRevenue * revenueShare;
+  const productionCost = acres * costPerAcreTotal * costShare;
+  const financeCost = borrowedAmount * (markupPct / 100);
+  const totalCost = productionCost + financeCost;
+  const profit = farmerRevenue - totalCost;
+
+  const breakEvenPricePerMaund =
+    totalYieldMaund > 0 && revenueShare > 0
+      ? Math.max(0, (totalCost / revenueShare - acres * byProductPerAcre) / totalYieldMaund)
+      : null;
+
+  const breakEvenYieldPerAcre =
+    acres > 0 && pricePerMaund > 0 && revenueShare > 0
+      ? Math.max(
+          0,
+          (totalCost / revenueShare - acres * byProductPerAcre) /
+            (acres * pricePerMaund),
+        )
+      : null;
+
+  return {
+    acres,
+    totalYieldMaund,
+    grossRevenue,
+    farmerRevenue,
+    costsPerAcre,
+    costPerAcreTotal,
+    productionCost,
+    financeCost,
+    totalCost,
+    profit,
+    profitPerAcre: acres > 0 ? profit / acres : 0,
+    roiPct: totalCost > 0 ? (profit / totalCost) * 100 : null,
+    marginPct: farmerRevenue > 0 ? (profit / farmerRevenue) * 100 : null,
+    breakEvenPricePerMaund,
+    breakEvenYieldPerAcre,
+  };
+}
+
+/** Deterministic RNG (mulberry32) so simulations are reproducible in tests. */
+function seededRandom(seed = 42) {
+  let state = seed >>> 0;
+  return function next() {
+    state += 0x6d2b79f5;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function normalSample(random) {
+  // Box-Muller transform.
+  let u = 0;
+  let v = 0;
+  while (u === 0) u = random();
+  while (v === 0) v = random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+function percentile(sorted, p) {
+  if (sorted.length === 0) return 0;
+  const index = clamp(Math.floor((p / 100) * sorted.length), 0, sorted.length - 1);
+  return sorted[index];
+}
+
+/**
+ * Monte Carlo risk simulation.
+ * yieldVolatilityPct / priceVolatilityPct are standard deviations in %.
+ * Example: 20 means yield commonly varies about +/-20% around the estimate.
+ */
+function simulateRisk(input = {}, options = {}) {
+  const runs = clamp(Math.floor(num(options.runs, 2000)), 100, 20000);
+  const yieldVolatility = Math.max(0, num(options.yieldVolatilityPct, 20)) / 100;
+  const priceVolatility = Math.max(0, num(options.priceVolatilityPct, 15)) / 100;
+  const random = seededRandom(num(options.seed, 42));
+
+  const profits = [];
+  let profitableRuns = 0;
+
+  for (let i = 0; i < runs; i += 1) {
+    const yieldFactor = Math.max(0.05, 1 + normalSample(random) * yieldVolatility);
+    const priceFactor = Math.max(0.05, 1 + normalSample(random) * priceVolatility);
+    const result = calculatePlan({
+      ...input,
+      yieldPerAcre: num(input.yieldPerAcre) * yieldFactor,
+      pricePerMaund: num(input.pricePerMaund) * priceFactor,
+    });
+    profits.push(result.profit);
+    if (result.profit > 0) profitableRuns += 1;
+  }
+
+  profits.sort((a, b) => a - b);
+  const mean = profits.reduce((sum, value) => sum + value, 0) / profits.length;
+
+  return {
+    runs,
+    probabilityOfProfitPct: (profitableRuns / runs) * 100,
+    meanProfit: mean,
+    p10Profit: percentile(profits, 10),
+    medianProfit: percentile(profits, 50),
+    p90Profit: percentile(profits, 90),
+    worstProfit: profits[0],
+    bestProfit: profits[profits.length - 1],
+    profits,
+  };
+}
+
+const URDU_NUMBER_WORDS = {
+  aik: 1,
+  ek: 1,
+  do: 2,
+  teen: 3,
+  char: 4,
+  chaar: 4,
+  paanch: 5,
+  panch: 5,
+  chhe: 6,
+  chay: 6,
+  saat: 7,
+  aath: 8,
+  nau: 9,
+  das: 10,
+  gyarah: 11,
+  barah: 12,
+  terah: 13,
+  chaudah: 14,
+  pandrah: 15,
+  solah: 16,
+  satrah: 17,
+  atharah: 18,
+  unnees: 19,
+  bees: 20,
+  tees: 30,
+  chalees: 40,
+  pachaas: 50,
+  saath: 60,
+  sattar: 70,
+  assi: 80,
+  navay: 90,
+  sau: 100,
+  so: 100,
+};
+
+const URDU_MULTIPLIERS = {
+  hazaar: 1000,
+  hazar: 1000,
+  lakh: 100000,
+  lac: 100000,
+  crore: 10000000,
+  karor: 10000000,
+};
+
+const CATEGORY_KEYWORDS = [
+  ["fertiliser", ["khaad", "khad", "fertiliser", "fertilizer", "urea", "dap"]],
+  ["seed", ["beej", "seed"]],
+  ["pesticide", ["spray", "pesticide", "dawai", "dava"]],
+  ["labour", ["mazdoor", "mazdoori", "labour", "labor"]],
+  ["irrigation", ["pani", "paani", "tubewell", "tube", "diesel", "bijli"]],
+  ["machinery", ["tractor", "thresher", "machine", "machinery"]],
+  ["landRent", ["theka", "kiraya", "rent"]],
+];
+
+/**
+ * Parse a Roman-Urdu / English cost phrase.
+ * Examples:
+ * - "khaad par paanch hazaar lagay" -> { amount: 5000, category: "fertiliser" }
+ * - "beej par aath hazaar" -> { amount: 8000, category: "seed" }
+ * - "mazdooron ko 12000 diye" -> { amount: 12000, category: "labour" }
+ * - "do lakh" -> { amount: 200000, category: null }
+ */
+function parseUrduCostPhrase(text = "") {
+  const normalised = String(text)
+    .toLowerCase()
+    .replace(/,/g, "")
+    .replace(/[^a-z0-9\s.]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  let category = null;
+  for (const [name, keywords] of CATEGORY_KEYWORDS) {
+    if (keywords.some((keyword) => normalised.includes(keyword))) {
+      category = name;
+      break;
+    }
+  }
+
+  const digitMatch = normalised.match(/(\d+(?:\.\d+)?)\s*(hazaar|hazar|lakh|lac|crore|karor)?/);
+  if (digitMatch) {
+    const base = Number(digitMatch[1]);
+    const multiplier = digitMatch[2] ? URDU_MULTIPLIERS[digitMatch[2]] : 1;
+    return { amount: Math.round(base * multiplier), category, transcript: text };
+  }
+
+  const words = normalised.split(" ");
+  let amount = null;
+  for (let i = 0; i < words.length; i += 1) {
+    const word = words[i];
+    if (word in URDU_NUMBER_WORDS) {
+      let value = URDU_NUMBER_WORDS[word];
+      const next = words[i + 1];
+      if (next && next in URDU_MULTIPLIERS) {
+        value *= URDU_MULTIPLIERS[next];
+        i += 1;
+      } else if (next === "sau" || next === "so") {
+        value *= 100;
+        i += 1;
+      }
+      amount = (amount ?? 0) + value;
+    }
+  }
+
+  return { amount, category, transcript: text };
+}
+
+const api = {
+  COST_FIELDS,
+  calculatePlan,
+  simulateRisk,
+  parseUrduCostPhrase,
+  seededRandom,
+};
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = api;
+}
+if (typeof window !== "undefined") {
+  window.FasalMunafaCalc = api;
+}

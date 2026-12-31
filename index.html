@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FasalMunafa — Crop Profit & Risk Planner for Pakistani Farmers</title>
+    <meta
+      name="description"
+      content="Plan a crop season before sowing: profit, break-even price and yield, batai share, udhaar cost, and Monte Carlo risk simulation. With Urdu voice cost entry."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <p class="eyebrow">FasalMunafa · فصل منافع</p>
+        <h1>Know your munafa <span>before</span> you sow.</h1>
+        <p class="lede">
+          A pre-season crop planner for Pakistani farmers. Compare crops, find your
+          break-even price and yield, include batai share and udhaar cost, and see
+          the risk — not just one hopeful number.
+        </p>
+        <p class="disclaimer">
+          Demo figures are illustrative only. Always enter your own costs, expected
+          yield, and current mandi rate. This tool does not give financial advice.
+        </p>
+      </div>
+    </header>
+
+    <main class="wrap layout">
+      <section class="card" aria-labelledby="plan-heading">
+        <h2 id="plan-heading">1. Your crop plan</h2>
+
+        <div class="grid two">
+          <label>
+            Crop
+            <select id="crop">
+              <option value="wheat">Wheat (گندم)</option>
+              <option value="cotton">Cotton / Phutti (کپاس)</option>
+              <option value="rice">Rice (چاول)</option>
+              <option value="maize">Maize (مکئی)</option>
+              <option value="sugarcane">Sugarcane (گنا)</option>
+              <option value="custom">Custom crop</option>
+            </select>
+          </label>
+          <label>
+            Land (acres)
+            <input id="acres" type="number" min="0" step="0.25" value="5" />
+          </label>
+          <label>
+            Expected yield (maund / acre)
+            <input id="yieldPerAcre" type="number" min="0" step="0.5" value="40" />
+          </label>
+          <label>
+            Expected price (Rs / maund)
+            <input id="pricePerMaund" type="number" min="0" step="50" value="3500" />
+          </label>
+          <label>
+            By-product income (Rs / acre, e.g. bhusa)
+            <input id="byProductPerAcre" type="number" min="0" step="100" value="0" />
+          </label>
+        </div>
+
+        <h3>Costs per acre (Rs)</h3>
+        <div class="voice-box">
+          <button id="voiceBtn" type="button">🎙 Speak a cost in Urdu</button>
+          <p id="voiceStatus">
+            Try: “khaad par paanch hazaar lagay” — or type a phrase below.
+          </p>
+          <div class="voice-row">
+            <input
+              id="voiceText"
+              type="text"
+              placeholder="e.g. beej par aath hazaar"
+              aria-label="Type an Urdu cost phrase"
+            />
+            <button id="voiceParseBtn" type="button">Add phrase</button>
+          </div>
+        </div>
+
+        <div class="grid two" id="costGrid">
+          <label>Seed (بیج)<input data-cost="seed" type="number" min="0" step="100" value="5400" /></label>
+          <label>Fertiliser / Khaad (کھاد)<input data-cost="fertiliser" type="number" min="0" step="100" value="27000" /></label>
+          <label>Pesticide / Spray<input data-cost="pesticide" type="number" min="0" step="100" value="4000" /></label>
+          <label>Irrigation / Diesel / Bijli<input data-cost="irrigation" type="number" min="0" step="100" value="6200" /></label>
+          <label>Labour (مزدوری)<input data-cost="labour" type="number" min="0" step="100" value="8000" /></label>
+          <label>Machinery / Harvest<input data-cost="machinery" type="number" min="0" step="100" value="6000" /></label>
+          <label>Land rent / Theka<input data-cost="landRent" type="number" min="0" step="100" value="0" /></label>
+          <label>Other<input data-cost="other" type="number" min="0" step="100" value="0" /></label>
+        </div>
+
+        <h3>Batai &amp; udhaar</h3>
+        <div class="grid two">
+          <label>
+            Your share of crop revenue (%)
+            <input id="revenueSharePct" type="number" min="0" max="100" step="5" value="100" />
+            <small>100 = owner-farmer · 50 = typical batai/hari share</small>
+          </label>
+          <label>
+            Your share of costs (%)
+            <input id="costSharePct" type="number" min="0" max="100" step="5" value="100" />
+          </label>
+          <label>
+            Amount borrowed / udhaar (Rs)
+            <input id="borrowedAmount" type="number" min="0" step="1000" value="0" />
+          </label>
+          <label>
+            Seasonal markup on udhaar (%)
+            <input id="markupPct" type="number" min="0" step="1" value="0" />
+            <small>Extra you repay above the borrowed amount, for the season</small>
+          </label>
+        </div>
+
+        <h3>Risk assumptions</h3>
+        <div class="grid two">
+          <label>
+            Yield uncertainty (± %)
+            <input id="yieldVolatilityPct" type="number" min="0" max="80" step="5" value="20" />
+          </label>
+          <label>
+            Price uncertainty (± %)
+            <input id="priceVolatilityPct" type="number" min="0" max="80" step="5" value="15" />
+          </label>
+        </div>
+      </section>
+
+      <section class="card results" aria-labelledby="results-heading">
+        <h2 id="results-heading">2. Your result</h2>
+        <div class="headline">
+          <p>Expected profit</p>
+          <strong id="profit">—</strong>
+          <span id="profitPerAcre">—</span>
+        </div>
+
+        <dl class="stats">
+          <div><dt>Total revenue (your share)</dt><dd id="farmerRevenue">—</dd></div>
+          <div><dt>Total cost (incl. udhaar markup)</dt><dd id="totalCost">—</dd></div>
+          <div><dt>Cost per acre</dt><dd id="costPerAcre">—</dd></div>
+          <div><dt>ROI</dt><dd id="roi">—</dd></div>
+          <div><dt>Break-even price</dt><dd id="breakEvenPrice">—</dd></div>
+          <div><dt>Break-even yield</dt><dd id="breakEvenYield">—</dd></div>
+        </dl>
+
+        <div class="risk">
+          <h3>Risk simulation <small>(2,000 seasons)</small></h3>
+          <p class="chance"><strong id="chanceProfit">—</strong> chance of profit</p>
+          <canvas id="histogram" width="640" height="220" aria-label="Profit distribution chart"></canvas>
+          <dl class="stats compact">
+            <div><dt>Bad season (10th percentile)</dt><dd id="p10">—</dd></div>
+            <div><dt>Typical season (median)</dt><dd id="median">—</dd></div>
+            <div><dt>Good season (90th percentile)</dt><dd id="p90">—</dd></div>
+          </dl>
+          <p class="note">
+            Simulation varies yield and price around your estimates. It shows risk,
+            not a prediction.
+          </p>
+        </div>
+
+        <div class="actions">
+          <button id="saveScenarioBtn" type="button">Save as scenario</button>
+          <button id="exportBtn" type="button">Export plan (JSON)</button>
+          <button id="printBtn" type="button">Print / PDF</button>
+        </div>
+      </section>
+
+      <section class="card wide" aria-labelledby="compare-heading">
+        <h2 id="compare-heading">3. Compare scenarios</h2>
+        <p class="note">
+          Save a wheat plan, change the crop and numbers, save again — then compare
+          profit, break-even, and risk side by side before deciding what to sow.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Scenario</th>
+                <th>Acres</th>
+                <th>Profit</th>
+                <th>Profit / acre</th>
+                <th>Break-even price</th>
+                <th>Chance of profit</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="scenarioBody">
+              <tr><td colspan="7" class="empty">No saved scenarios yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap footer">
+      <p>
+        FasalMunafa is an open-source portfolio project by Muneeb Asif. Built to be
+        different from digital khata ledgers: it helps decide <em>before</em> sowing,
+        with break-even and risk analysis.
+      </p>
+    </footer>
+
+    <script src="src/calc.js"></script>
+    <script src="src/app.js"></script>
+  </body>
+</html>

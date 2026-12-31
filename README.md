@@ -1,0 +1,92 @@
+# FasalMunafa 🌾
+
+**Know your munafa before you sow.**
+
+FasalMunafa is a pre-season crop profit, break-even, and risk planner for Pakistani farmers. Instead of recording expenses after the money is spent (a digital khata), it helps a farmer decide *before sowing*: which crop, on how much land, at what cost, and with how much risk.
+
+> Demo figures are illustrative only. Enter your own costs, expected yield, and current mandi rate. This tool does not give financial advice.
+
+## Why this is different
+
+Digital khata/ledger apps for farmers already exist, including voice-based ones. FasalMunafa deliberately does **not** compete as another ledger. It focuses on the decision before the season:
+
+- **Break-even analysis** — the minimum price per maund and minimum yield per acre needed to avoid a loss
+- **Monte Carlo risk simulation** — 2,000 simulated seasons varying yield and price, showing probability of profit and bad/typical/good season outcomes, not just one hopeful number
+- **Batai modelling** — revenue and cost shares for owner-farmers and hari/sharecroppers
+- **Udhaar cost** — borrowed amount plus seasonal markup included in true profit
+- **Crop scenario comparison** — save wheat vs cotton vs maize plans and compare profit, break-even, and risk side by side
+- **Urdu voice cost entry** — say or type “khaad par paanch hazaar lagay” and the parser extracts amount + category
+
+## Features
+
+- Crop presets (wheat, cotton/phutti, rice, maize, sugarcane) with editable illustrative figures
+- Per-acre cost heads: seed, fertiliser, pesticide, irrigation, labour, machinery, land rent, other
+- By-product income (e.g. bhusa/straw)
+- Profit, profit per acre, ROI, break-even price, break-even yield
+- Risk histogram with break-even line
+- Save/compare scenarios in the browser (localStorage)
+- Export plan as JSON, print/PDF view
+- Roman-Urdu phrase parser with unit tests; browser speech recognition (`ur-PK`) where available, typed fallback everywhere
+
+## Run it
+
+No build step and no dependencies.
+
+```bash
+npm start
+# open http://localhost:8000
+```
+
+Or open `index.html` directly in a browser. For GitHub Pages, publish the repository root.
+
+## Test it
+
+```bash
+npm test
+```
+
+Tests cover profit/break-even maths, batai shares, udhaar markup, reproducible Monte Carlo simulation, and Roman-Urdu phrase parsing.
+
+## How the maths works
+
+```text
+Revenue        = acres × yield (maund/acre) × price (Rs/maund) + by-product income
+Farmer revenue = revenue × revenue share %
+Total cost     = acres × cost per acre × cost share % + borrowed × markup %
+Profit         = farmer revenue − total cost
+Break-even price = price at which profit = 0
+Break-even yield = yield at which profit = 0
+```
+
+1 maund = 40 kg. Risk simulation draws yield and price from normal distributions around the user's estimates using a seeded RNG, so results are reproducible.
+
+## Project structure
+
+```text
+index.html          UI
+styles.css          styling (responsive + print)
+src/calc.js         pure calculation engine + Urdu parser (browser + Node)
+src/app.js          UI wiring, histogram, scenarios, voice entry
+tests/calc.test.js  Node test suite
+docs/PRODUCT.md     product rationale, competitors, roadmap
+```
+
+## Roadmap
+
+- [ ] Urdu script (اردو) interface toggle with RTL layout
+- [ ] Punjabi voice phrases
+- [ ] Offline-first PWA with install prompt
+- [ ] Receipt photo OCR for input purchases
+- [ ] Optional mandi price reference data with source + date shown
+- [ ] FastAPI backend with saved plans and shareable report links
+- [ ] Public Urdu farm-phrase dataset + parser accuracy benchmark
+
+## Limitations
+
+- Preset figures are illustrative, not current market data.
+- Speech recognition quality depends on browser, accent, and noise; always confirm parsed entries.
+- Simulation is a risk illustration based on user assumptions, not a forecast.
+
+## Author
+
+Built by [Muneeb Asif](https://github.com/muneeebmalik), BS Computer Science graduate, as part of a portfolio of practical, well-documented software projects.

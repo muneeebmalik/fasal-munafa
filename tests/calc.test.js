@@ -1,0 +1,93 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { calculatePlan, simulateRisk, parseUrduCostPhrase } = require("../src/calc.js");
+
+const wheat = {
+  acres: 5,
+  yieldPerAcre: 40,
+  pricePerMaund: 3500,
+  costsPerAcre: {
+    seed: 5400,
+    fertiliser: 27000,
+    pesticide: 4000,
+    irrigation: 6200,
+    labour: 8000,
+    machinery: 6000,
+    landRent: 0,
+    other: 0,
+  },
+};
+
+test("calculates profit, ROI and break-even for an owner-farmer", () => {
+  const result = calculatePlan(wheat);
+  assert.equal(result.costPerAcreTotal, 56600);
+  assert.equal(result.farmerRevenue, 700000);
+  assert.equal(result.totalCost, 283000);
+  assert.equal(result.profit, 417000);
+  assert.equal(result.profitPerAcre, 83400);
+  assert.equal(Math.round(result.breakEvenPricePerMaund), 1415);
+  assert.ok(Math.abs(result.breakEvenYieldPerAcre - 16.17) < 0.01);
+});
+
+test("applies batai revenue/cost shares", () => {
+  const result = calculatePlan({
+    ...wheat,
+    revenueSharePct: 50,
+    costSharePct: 50,
+  });
+  assert.equal(result.farmerRevenue, 350000);
+  assert.equal(result.productionCost, 141500);
+  assert.equal(result.profit, 208500);
+});
+
+test("adds udhaar markup as a finance cost", () => {
+  const result = calculatePlan({
+    ...wheat,
+    borrowedAmount: 200000,
+    markupPct: 15,
+  });
+  assert.equal(result.financeCost, 30000);
+  assert.equal(result.profit, 417000 - 30000);
+});
+
+test("risk simulation is reproducible and ordered", () => {
+  const a = simulateRisk(wheat, { runs: 1000, seed: 7 });
+  const b = simulateRisk(wheat, { runs: 1000, seed: 7 });
+  assert.equal(a.medianProfit, b.medianProfit);
+  assert.ok(a.p10Profit <= a.medianProfit);
+  assert.ok(a.medianProfit <= a.p90Profit);
+  assert.ok(a.probabilityOfProfitPct > 90);
+});
+
+test("risk simulation shows real downside for a marginal crop", () => {
+  const marginal = { ...wheat, pricePerMaund: 1600 };
+  const risk = simulateRisk(marginal, {
+    runs: 2000,
+    seed: 42,
+    yieldVolatilityPct: 25,
+    priceVolatilityPct: 20,
+  });
+  assert.ok(risk.probabilityOfProfitPct < 90);
+  assert.ok(risk.p10Profit < risk.medianProfit);
+});
+
+test("parses Roman-Urdu cost phrases", () => {
+  assert.deepEqual(parseUrduCostPhrase("khaad par paanch hazaar lagay"), {
+    amount: 5000,
+    category: "fertiliser",
+    transcript: "khaad par paanch hazaar lagay",
+  });
+  assert.equal(parseUrduCostPhrase("beej par aath hazaar").amount, 8000);
+  assert.equal(parseUrduCostPhrase("beej par aath hazaar").category, "seed");
+  assert.equal(parseUrduCostPhrase("mazdooron ko 12000 diye").amount, 12000);
+  assert.equal(parseUrduCostPhrase("mazdooron ko 12000 diye").category, "labour");
+  assert.equal(parseUrduCostPhrase("do lakh").amount, 200000);
+  assert.equal(parseUrduCostPhrase("spray par 2 hazaar").amount, 2000);
+  assert.equal(parseUrduCostPhrase("spray par 2 hazaar").category, "pesticide");
+});
+
+test("handles empty input without NaN", () => {
+  const result = calculatePlan({});
+  assert.equal(result.profit, 0);
+  assert.equal(result.breakEvenPricePerMaund, null);
+});
