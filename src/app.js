@@ -110,6 +110,7 @@
   }
 
   function renderSensitivity(input) {
+    if (typeof sensitivityGrid !== "function") return;
     const shocks = [-20, -10, 0, 10, 20];
     const grid = sensitivityGrid(input, shocks);
     const header = `<tr><th>Yield \\ Price</th>${shocks
