@@ -99,24 +99,31 @@ URDU_NUMBERS = {
     "chaudah": 14, "pandrah": 15, "solah": 16, "satrah": 17, "atharah": 18,
     "unnees": 19, "bees": 20, "tees": 30, "chalees": 40, "pachaas": 50,
     "saath": 60, "sattar": 70, "assi": 80, "navay": 90, "sau": 100, "so": 100,
+    "ایک": 1, "دو": 2, "تین": 3, "چار": 4, "پانچ": 5, "چھ": 6, "سات": 7,
+    "آٹھ": 8, "نو": 9, "دس": 10, "گیارہ": 11, "بارہ": 12, "تیرہ": 13,
+    "چودہ": 14, "پندرہ": 15, "سولہ": 16, "سترہ": 17, "اٹھارہ": 18,
+    "انیس": 19, "بیس": 20, "تیس": 30, "چالیس": 40, "پچاس": 50,
+    "ساٹھ": 60, "ستر": 70, "اسی": 80, "نوے": 90, "سو": 100,
 }
 URDU_MULTIPLIERS = {
     "hazaar": 1000, "hazar": 1000, "lakh": 100000, "lac": 100000,
-    "crore": 10000000, "karor": 10000000,
+    "crore": 10000000, "karor": 10000000, "ہزار": 1000, "لاکھ": 100000, "کروڑ": 10000000,
 }
 CATEGORY_KEYWORDS = [
-    ("fertiliser", ["khaad", "khad", "fertiliser", "fertilizer", "urea", "dap"]),
-    ("seed", ["beej", "seed"]),
-    ("pesticide", ["spray", "pesticide", "dawai", "dava"]),
-    ("labour", ["mazdoor", "mazdoori", "labour", "labor"]),
-    ("irrigation", ["pani", "paani", "tubewell", "tube", "diesel", "bijli"]),
-    ("machinery", ["tractor", "thresher", "machine", "machinery"]),
-    ("landRent", ["theka", "kiraya", "rent"]),
+    ("fertiliser", ["khaad", "khad", "fertiliser", "fertilizer", "urea", "dap", "کھاد", "یوریا"]),
+    ("seed", ["beej", "seed", "بیج"]),
+    ("pesticide", ["spray", "pesticide", "dawai", "dava", "سپرے", "دوا"]),
+    ("labour", ["mazdoor", "mazdoori", "labour", "labor", "مزدور", "مزدوری"]),
+    ("irrigation", ["pani", "paani", "tubewell", "tube", "diesel", "bijli", "پانی", "ڈیزل", "بجلی"]),
+    ("machinery", ["tractor", "thresher", "machine", "machinery", "ٹریکٹر"]),
+    ("landRent", ["theka", "kiraya", "rent", "ٹھیکہ", "کرایہ"]),
 ]
 
 
 def parse_urdu_cost_phrase(text: str) -> dict:
-    normalised = re.sub(r"[^a-z0-9\s.]", " ", text.lower().replace(",", ""))
+    normalised = text.lower().replace(",", "")
+    normalised = normalised.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789"))
+    normalised = re.sub(r"[^a-z0-9\s.\u0600-\u06FF]", " ", normalised)
     normalised = re.sub(r"\s+", " ", normalised).strip()
 
     category = None
@@ -125,7 +132,7 @@ def parse_urdu_cost_phrase(text: str) -> dict:
             category = name
             break
 
-    match = re.search(r"(\d+(?:\.\d+)?)\s*(hazaar|hazar|lakh|lac|crore|karor)?", normalised)
+    match = re.search(r"(\d+(?:\.\d+)?)\s*(hazaar|hazar|lakh|lac|crore|karor|ہزار|لاکھ|کروڑ)?", normalised)
     if match:
         amount = round(float(match.group(1)) * URDU_MULTIPLIERS.get(match.group(2), 1))
         return {"amount": amount, "category": category, "transcript": text}
@@ -141,7 +148,7 @@ def parse_urdu_cost_phrase(text: str) -> dict:
             if nxt in URDU_MULTIPLIERS:
                 value *= URDU_MULTIPLIERS[nxt]
                 i += 1
-            elif nxt in ("sau", "so"):
+            elif nxt in ("sau", "so", "سو"):
                 value *= 100
                 i += 1
             amount = (amount or 0) + value

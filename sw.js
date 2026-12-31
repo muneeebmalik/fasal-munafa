@@ -1,4 +1,4 @@
-const CACHE = "fasal-munafa-v10";
+const CACHE = "fasal-munafa-v11";
 const ASSETS = [
   ".",
   "index.html",

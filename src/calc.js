@@ -218,6 +218,12 @@ const URDU_NUMBER_WORDS = {
   navay: 90,
   sau: 100,
   so: 100,
+  // Urdu script (what speech recognition actually returns for ur-PK)
+  "ایک": 1, "دو": 2, "تین": 3, "چار": 4, "پانچ": 5, "چھ": 6, "چھے": 6,
+  "سات": 7, "آٹھ": 8, "نو": 9, "دس": 10, "گیارہ": 11, "بارہ": 12,
+  "تیرہ": 13, "چودہ": 14, "پندرہ": 15, "سولہ": 16, "سترہ": 17,
+  "اٹھارہ": 18, "انیس": 19, "بیس": 20, "تیس": 30, "چالیس": 40,
+  "پچاس": 50, "ساٹھ": 60, "ستر": 70, "اسی": 80, "نوے": 90, "سو": 100,
 };
 
 const URDU_MULTIPLIERS = {
@@ -227,16 +233,17 @@ const URDU_MULTIPLIERS = {
   lac: 100000,
   crore: 10000000,
   karor: 10000000,
+  "ہزار": 1000, "لاکھ": 100000, "کروڑ": 10000000,
 };
 
 const CATEGORY_KEYWORDS = [
-  ["fertiliser", ["khaad", "khad", "fertiliser", "fertilizer", "urea", "dap"]],
-  ["seed", ["beej", "seed"]],
-  ["pesticide", ["spray", "pesticide", "dawai", "dava"]],
-  ["labour", ["mazdoor", "mazdoori", "labour", "labor"]],
-  ["irrigation", ["pani", "paani", "tubewell", "tube", "diesel", "bijli"]],
-  ["machinery", ["tractor", "thresher", "machine", "machinery"]],
-  ["landRent", ["theka", "kiraya", "rent"]],
+  ["fertiliser", ["khaad", "khad", "fertiliser", "fertilizer", "urea", "dap", "کھاد", "یوریا"]],
+  ["seed", ["beej", "seed", "بیج"]],
+  ["pesticide", ["spray", "pesticide", "dawai", "dava", "سپرے", "دوا"]],
+  ["labour", ["mazdoor", "mazdoori", "labour", "labor", "مزدور", "مزدوری"]],
+  ["irrigation", ["pani", "paani", "tubewell", "tube", "diesel", "bijli", "پانی", "ڈیزل", "بجلی"]],
+  ["machinery", ["tractor", "thresher", "machine", "machinery", "ٹریکٹر"]],
+  ["landRent", ["theka", "kiraya", "rent", "ٹھیکہ", "کرایہ"]],
 ];
 
 /**
@@ -251,7 +258,8 @@ function parseUrduCostPhrase(text = "") {
   const normalised = String(text)
     .toLowerCase()
     .replace(/,/g, "")
-    .replace(/[^a-z0-9\s.]/g, " ")
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[^a-z0-9\s.\u0600-\u06FF]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -263,7 +271,7 @@ function parseUrduCostPhrase(text = "") {
     }
   }
 
-  const digitMatch = normalised.match(/(\d+(?:\.\d+)?)\s*(hazaar|hazar|lakh|lac|crore|karor)?/);
+  const digitMatch = normalised.match(/(\d+(?:\.\d+)?)\s*(hazaar|hazar|lakh|lac|crore|karor|ہزار|لاکھ|کروڑ)?/);
   if (digitMatch) {
     const base = Number(digitMatch[1]);
     const multiplier = digitMatch[2] ? URDU_MULTIPLIERS[digitMatch[2]] : 1;
@@ -280,7 +288,7 @@ function parseUrduCostPhrase(text = "") {
       if (next && next in URDU_MULTIPLIERS) {
         value *= URDU_MULTIPLIERS[next];
         i += 1;
-      } else if (next === "sau" || next === "so") {
+      } else if (next === "sau" || next === "so" || next === "سو") {
         value *= 100;
         i += 1;
       }

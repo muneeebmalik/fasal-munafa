@@ -408,27 +408,66 @@
     if (event.key === "Enter") applyPhrase($("voiceText").value);
   });
 
-  $("voiceBtn").addEventListener("click", () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let activeRecognition = null;
+  $("voiceBtn").addEventListener("click", async () => {
+    const btn = $("voiceBtn");
     const status = $("voiceStatus");
+    if (activeRecognition) { activeRecognition.stop(); return; }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       status.textContent =
-        "Voice recognition is not available in this browser. Type the Urdu phrase below instead — the parser works the same way.";
+        "Voice recognition is not available in this browser (try Chrome). Type the Urdu phrase below instead — the parser works the same way.";
       return;
     }
-    const recognition = new SpeechRecognition();
-    recognition.lang = "ur-PK";
-    recognition.interimResults = false;
-    status.textContent = "Listening… speak in Urdu now.";
-    recognition.onresult = (event) => {
-      const transcript = event.results[0][0].transcript;
-      $("voiceText").value = transcript;
-      applyPhrase(transcript);
+    // Ask for mic permission first so denial gives a clear message.
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((t) => t.stop());
+    } catch {
+      status.textContent =
+        "Microphone is blocked. Allow mic access for this site in your browser settings, or type the phrase below.";
+      return;
+    }
+    const langs = ["ur-PK", "ur", "en-PK"];
+    const start = (langIndex) => {
+      const recognition = new SpeechRecognition();
+      activeRecognition = recognition;
+      recognition.lang = langs[langIndex];
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 3;
+      btn.classList.add("listening");
+      btn.textContent = "🔴 Listening… tap to stop";
+      status.textContent = "Listening… speak in Urdu now, e.g. \u201Cکھاد پر پانچ ہزار لگے\u201D";
+      recognition.onresult = (event) => {
+        let transcript = "";
+        for (const result of event.results) transcript += result[0].transcript;
+        $("voiceText").value = transcript;
+        if (event.results[event.results.length - 1].isFinal) applyPhrase(transcript);
+      };
+      recognition.onerror = (event) => {
+        const messages = {
+          "not-allowed": "Microphone permission was denied. Allow mic access for this site, or type the phrase below.",
+          "service-not-allowed": "Voice service is blocked in this browser. Open the demo in Chrome, or type the phrase below.",
+          "no-speech": "No speech heard. Tap the button and speak clearly, or type the phrase below.",
+          "audio-capture": "No microphone found on this device. Type the phrase below instead.",
+          "network": "Voice recognition needs internet (Chrome sends audio to Google). Check your connection, or type the phrase below.",
+          "aborted": "Listening stopped.",
+        };
+        if (event.error === "language-not-supported" && langIndex + 1 < langs.length) {
+          start(langIndex + 1);
+          return;
+        }
+        status.textContent = messages[event.error] ||
+          `Voice recognition failed (${event.error}). Type the phrase below instead.`;
+      };
+      recognition.onend = () => {
+        if (activeRecognition === recognition) activeRecognition = null;
+        btn.classList.remove("listening");
+        btn.textContent = I18N[document.documentElement.lang === "ur" ? "ur" : "en"].voiceBtn;
+      };
+      try { recognition.start(); } catch { /* already started */ }
     };
-    recognition.onerror = () => {
-      status.textContent = "Voice recognition failed. Type the phrase below instead.";
-    };
-    recognition.start();
+    start(0);
   });
 
   const whatsappBtn = $("whatsappBtn");
