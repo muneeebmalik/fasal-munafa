@@ -2,6 +2,8 @@
 
 **Know your munafa before you sow.**
 
+**[▶ Live demo](https://muneeebmalik.github.io/fasal-munafa/)**
+
 FasalMunafa is a pre-season crop profit, break-even, and risk planner for Pakistani farmers. Instead of recording expenses after the money is spent (a digital khata), it helps a farmer decide *before sowing*: which crop, on how much land, at what cost, and with how much risk.
 
 > Demo figures are illustrative only. Enter your own costs, expected yield, and current mandi rate. This tool does not give financial advice.
