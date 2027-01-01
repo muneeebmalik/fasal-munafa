@@ -52,11 +52,15 @@ def _connect() -> sqlite3.Connection:
 
 
 def _sqlite_row(row: sqlite3.Row) -> dict:
+    try:
+        payload = json.loads(row["payload"])
+    except (ValueError, TypeError):
+        payload = {}
     return {
         "id": row["id"],
         "name": row["name"],
         "crop": row["crop"],
-        "payload": json.loads(row["payload"]),
+        "payload": payload,
         "profit": row["profit"],
         "createdAt": row["created_at"],
     }
@@ -91,6 +95,7 @@ def create_plan(name: str, crop: str, payload: dict, profit: float) -> dict:
 
 
 def list_plans(limit: int = 100) -> list[dict]:
+    limit = max(1, min(100, limit))
     if using_mongo():
         docs = _mongo().find().sort("_id", -1).limit(limit)
         return [{"id": str(d.pop("_id")), **d} for d in docs]
