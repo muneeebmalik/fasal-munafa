@@ -1,0 +1,7 @@
+# Ruff configuration for the Python backend. Run with: ruff check backend
+line-length = 100
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]
