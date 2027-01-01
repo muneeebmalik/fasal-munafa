@@ -13,7 +13,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Lint frontend
+        run: npx -y eslint@10.17.0 src tests
       - name: Run unit tests
         run: npm test
       - name: Evaluate Urdu parser
         run: npm run eval
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements-dev.txt
+      - name: Lint backend
+        run: ruff check backend
+      - name: Run API tests
+        run: cd backend && pytest -q
