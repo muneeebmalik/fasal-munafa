@@ -12,3 +12,6 @@ services:
         value: 3.12.7
       - key: MONGODB_URI
         sync: false
+      # Required before public deploy: without it plan CRUD is open.
+      - key: FASAL_API_KEY
+        sync: false
