@@ -376,13 +376,11 @@ html[dir="rtl"] .breakdown-row .bar-value { text-align: left; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .reveal { opacity: 1; transform: none; }
 }
 
 @media print {
   .hero, .actions, .voice-box, .footer, .toast, .chips { display: none; }
   body { background: #fff; }
-  .layout { margin-top: 0; }
   .card { box-shadow: none; break-inside: avoid; }
   .reveal { opacity: 1; transform: none; }
 }
