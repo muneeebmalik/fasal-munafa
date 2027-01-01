@@ -1,41 +1,11 @@
 (function () {
   const { calculatePlan, simulateRisk, sensitivityGrid, parseUrduCostPhrase } =
     window.FasalMunafaCalc;
-
-  const PRESETS = {
-    wheat: {
-      label: "Wheat",
-      yieldPerAcre: 40,
-      pricePerMaund: 3500,
-      costsPerAcre: { seed: 5400, fertiliser: 27000, pesticide: 4000, irrigation: 6200, labour: 8000, machinery: 6000, landRent: 0, other: 0 },
-    },
-    cotton: {
-      label: "Cotton / Phutti",
-      yieldPerAcre: 25,
-      pricePerMaund: 8500,
-      costsPerAcre: { seed: 9000, fertiliser: 30000, pesticide: 18000, irrigation: 10000, labour: 22000, machinery: 8000, landRent: 0, other: 3000 },
-    },
-    rice: {
-      label: "Rice",
-      yieldPerAcre: 45,
-      pricePerMaund: 4200,
-      costsPerAcre: { seed: 6000, fertiliser: 28000, pesticide: 8000, irrigation: 18000, labour: 20000, machinery: 9000, landRent: 0, other: 2000 },
-    },
-    maize: {
-      label: "Maize",
-      yieldPerAcre: 70,
-      pricePerMaund: 2200,
-      costsPerAcre: { seed: 12000, fertiliser: 32000, pesticide: 6000, irrigation: 12000, labour: 12000, machinery: 8000, landRent: 0, other: 2000 },
-    },
-    sugarcane: {
-      label: "Sugarcane",
-      yieldPerAcre: 700,
-      pricePerMaund: 425,
-      costsPerAcre: { seed: 35000, fertiliser: 45000, pesticide: 12000, irrigation: 30000, labour: 45000, machinery: 25000, landRent: 0, other: 8000 },
-    },
-  };
+  const { PRESETS, COST_LABELS, CROP_CHIPS, I18N } = window.FasalMunafaData;
 
   const $ = (id) => document.getElementById(id);
+  const prefersReducedMotion = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Escape anything that came from storage/URL before it reaches innerHTML.
   const escapeHtml = (value) =>
@@ -62,6 +32,11 @@
   let profitAnimation = null;
   function animateProfit(target) {
     const el = $("profit");
+    if (prefersReducedMotion()) {
+      displayedProfit = target;
+      el.textContent = money(target);
+      return;
+    }
     const from = displayedProfit;
     const start = performance.now();
     const duration = 450;
@@ -93,7 +68,9 @@
       costsPerAcre[key] = clampNum(costsPerAcre[key], 0, 100000000);
     }
     return {
-      crop: $("crop").value,
+      crop: $("crop").value in PRESETS || $("crop").value === "custom"
+        ? $("crop").value
+        : "custom",
       acres: clampNum($("acres").value, 0, 100000),
       yieldPerAcre: clampNum($("yieldPerAcre").value, 0, 100000),
       pricePerMaund: clampNum($("pricePerMaund").value, 0, 10000000),
@@ -111,7 +88,7 @@
     const ctx = canvas.getContext("2d");
     // HiDPI / Retina rendering: draw at device pixel ratio so bars and
     // labels stay razor sharp instead of blurry/pixelated.
-    const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const width = canvas.clientWidth || 640;
     const height = 220;
     if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
@@ -143,7 +120,11 @@
       ctx.fillStyle = grad;
       const bx = i * barWidth + 2, by = height - 24 - barHeight, bw = barWidth - 4;
       ctx.beginPath();
-      ctx.roundRect(bx, by, bw, Math.max(barHeight, 2), [5, 5, 0, 0]);
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(bx, by, bw, Math.max(barHeight, 2), [3, 3, 0, 0]);
+      } else {
+        ctx.rect(bx, by, bw, Math.max(barHeight, 2)); // older browsers
+      }
       ctx.fill();
     });
 
@@ -190,11 +171,6 @@
     $("sensitivityTable").innerHTML = header + rows;
   }
 
-  const COST_LABELS = {
-    en: { seed: "Seed", fertiliser: "Fertiliser", pesticide: "Spray", irrigation: "Irrigation", labour: "Labour", machinery: "Machinery", landRent: "Land rent", other: "Other" },
-    ur: { seed: "بیج", fertiliser: "کھاد", pesticide: "اسپرے", irrigation: "پانی", labour: "مزدوری", machinery: "مشینری", landRent: "ٹھیکہ", other: "دیگر" },
-  };
-
   function renderBreakdown(result) {
     const wrap = $("costBreakdown");
     if (!wrap) return;
@@ -209,12 +185,18 @@
     wrap.innerHTML = entries
       .map(
         ([key, value]) => `<div class="breakdown-row">
-          <span class="bar-label">${(COST_LABELS[document.documentElement.lang] || COST_LABELS.en)[key] || key}</span>
-          <span class="bar-track"><span class="bar-fill" style="display:block;width:${Math.max(4, (value / max) * 100)}%"></span></span>
+          <span class="bar-label">${escapeHtml((COST_LABELS[document.documentElement.lang] || COST_LABELS.en)[key] || key)}</span>
+          <span class="bar-track"><span class="bar-fill" data-width="${Math.max(4, (value / max) * 100)}"></span></span>
           <span class="bar-value">${money(value)}</span>
         </div>`,
       )
       .join("");
+    // Width via CSSOM, not a style attribute, so the strict CSP
+    // (style-src 'self', no 'unsafe-inline') does not block the bars.
+    wrap.querySelectorAll(".bar-fill").forEach((fill) => {
+      fill.style.display = "block";
+      fill.style.width = `${fill.dataset.width}%`;
+    });
   }
 
   // Shareable plan links: encode the whole plan in URL parameters.
@@ -240,6 +222,15 @@
       params.set(`c_${key}`, value),
     );
     return params;
+  }
+
+  // Build share links from the current page URL: location.origin is the
+  // string "null" on file://, which used to produce broken "null/…" links.
+  function shareUrl(input) {
+    const url = new URL(window.location.href);
+    url.search = planToParams(input).toString();
+    url.hash = "";
+    return url.toString();
   }
 
   // A shared link is untrusted input: whitelist the crop and clamp every
@@ -319,6 +310,12 @@
     $("median").textContent = money(risk.medianProfit);
     $("p90").textContent = money(risk.p90Profit);
     drawHistogram(risk.profits);
+    $("histogram").setAttribute(
+      "aria-label",
+      `Profit distribution chart. Chance of profit ${pct(risk.probabilityOfProfitPct)}. ` +
+        `Bad season ${money(risk.p10Profit)}, typical season ${money(risk.medianProfit)}, ` +
+        `good season ${money(risk.p90Profit)}.`,
+    );
   }
 
   function applyPreset(key) {
@@ -332,26 +329,79 @@
   }
 
   // Scenarios (localStorage, versioned).
-  // v1 was a bare array; v2 is { version: 2, scenarios: [...] }. Old data is
-  // migrated on first read, every record is re-validated, and storage
-  // failures (private mode / quota) degrade to an in-memory list + toast.
+  // v1 was a bare array, v2 { version: 2, scenarios }, v3 adds a stable id,
+  // a whitelisted/clamped input object (incl. risk volatility, which v2
+  // dropped), and integrity: derived figures are recomputed from the stored
+  // input instead of trusted, so tampered/corrupt storage cannot display
+  // invented profit. Old data migrates on first read; storage failures
+  // (private mode / quota) degrade to an in-memory list + toast.
   const STORAGE_KEY = "fasal-munafa-scenarios";
+  const STORAGE_VERSION = 3;
   const MAX_SCENARIOS = 50;
   let memoryScenarios = null;
 
-  function sanitiseScenario(raw) {
+  function sanitisePlanInput(raw) {
     if (!raw || typeof raw !== "object") return null;
-    const numOrNull = (v) => (Number.isFinite(Number(v)) && v !== null ? Number(v) : null);
-    return {
-      name: String(raw.name || "Saved scenario").slice(0, 80),
-      acres: clampNum(raw.acres, 0, 100000),
+    const clean = {
+      crop:
+        typeof raw.crop === "string" && (raw.crop in PRESETS || raw.crop === "custom")
+          ? raw.crop
+          : "custom",
+      costsPerAcre: {},
+    };
+    for (const [field, [min, max]] of Object.entries(FIELD_CAPS)) {
+      const fallback = field.endsWith("SharePct")
+        ? 100
+        : field === "yieldVolatilityPct"
+          ? 20
+          : field === "priceVolatilityPct"
+            ? 15
+            : 0;
+      clean[field] = clampNum(raw[field], min, max, fallback);
+    }
+    for (const key of Object.keys(COST_LABELS.en)) {
+      clean.costsPerAcre[key] = clampNum(raw.costsPerAcre?.[key], 0, 100000000);
+    }
+    return clean;
+  }
+
+  function sanitiseScenario(raw, index = 0) {
+    if (!raw || typeof raw !== "object") return null;
+    const numOrNull = (v) =>
+      v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null;
+    const input = sanitisePlanInput(raw.input);
+    const name = String(raw.name || "Saved scenario").slice(0, 80);
+    const savedAt =
+      typeof raw.savedAt === "string" && !Number.isNaN(Date.parse(raw.savedAt))
+        ? raw.savedAt
+        : null;
+    // Stable id for migrated records (deterministic, so reloads match).
+    const id =
+      typeof raw.id === "string" && raw.id
+        ? raw.id.slice(0, 64)
+        : `migrated-${index}-${savedAt || "undated"}-${name}`;
+    const record = {
+      id,
+      schemaVersion: STORAGE_VERSION,
+      name,
+      acres: input ? input.acres : clampNum(raw.acres, 0, 100000),
       profit: numOrNull(raw.profit),
       profitPerAcre: numOrNull(raw.profitPerAcre),
       breakEvenPricePerMaund: numOrNull(raw.breakEvenPricePerMaund),
-      probabilityOfProfitPct: numOrNull(raw.probabilityOfProfitPct),
-      input: raw.input && typeof raw.input === "object" ? raw.input : null,
-      savedAt: typeof raw.savedAt === "string" ? raw.savedAt : null,
+      probabilityOfProfitPct:
+        raw.probabilityOfProfitPct == null
+          ? null
+          : clampNum(raw.probabilityOfProfitPct, 0, 100),
+      input,
+      savedAt,
     };
+    if (input) {
+      const recomputed = calculatePlan(input); // integrity over stored figures
+      record.profit = recomputed.profit;
+      record.profitPerAcre = recomputed.profitPerAcre;
+      record.breakEvenPricePerMaund = recomputed.breakEvenPricePerMaund;
+    }
+    return record;
   }
 
   function loadScenarios() {
@@ -365,15 +415,25 @@
     const list = Array.isArray(parsed)
       ? parsed // v1 migration
       : Array.isArray(parsed?.scenarios)
-        ? parsed.scenarios
+        ? parsed.scenarios // v2/v3
         : [];
-    return list.map(sanitiseScenario).filter(Boolean).slice(0, MAX_SCENARIOS);
+    const seen = new Set();
+    return list
+      .map((raw, i) => sanitiseScenario(raw, i))
+      .filter((sc) => sc && !seen.has(sc.id) && seen.add(sc.id))
+      .slice(0, MAX_SCENARIOS);
   }
 
   function saveScenarios(scenarios) {
-    const clean = scenarios.map(sanitiseScenario).filter(Boolean).slice(0, MAX_SCENARIOS);
+    const clean = scenarios
+      .map((raw, i) => sanitiseScenario(raw, i))
+      .filter(Boolean)
+      .slice(0, MAX_SCENARIOS);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, scenarios: clean }));
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ version: STORAGE_VERSION, scenarios: clean }),
+      );
       memoryScenarios = null;
       return true;
     } catch {
@@ -424,7 +484,9 @@
         renderChips();
         update();
         showToast(`Loaded scenario "${scenario.name}".`);
-        document.getElementById("plan")?.scrollIntoView({ behavior: "smooth" });
+        document.getElementById("plan")?.scrollIntoView({
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+        });
       });
     });
   }
@@ -437,15 +499,21 @@
       showToast(`Scenario limit reached (${MAX_SCENARIOS}). Delete one before saving another.`);
       return;
     }
-    const suffix = scenarios.filter((sc) => sc.name.startsWith(presetLabel)).length + 1;
+    let suffix = scenarios.filter((sc) => sc.name.startsWith(presetLabel)).length + 1;
+    while (scenarios.some((sc) => sc.name === `${presetLabel} #${suffix}`)) suffix += 1;
     scenarios.push({
+      id: window.crypto?.randomUUID?.() || `sc-${Date.now()}-${suffix}`,
       name: `${presetLabel} #${suffix}`,
       acres: latest.input.acres,
       profit: latest.result.profit,
       profitPerAcre: latest.result.profitPerAcre,
       breakEvenPricePerMaund: latest.result.breakEvenPricePerMaund,
       probabilityOfProfitPct: latest.risk.probabilityOfProfitPct,
-      input: latest.input,
+      input: {
+        ...latest.input,
+        yieldVolatilityPct: clampNum($("yieldVolatilityPct").value, 0, 80),
+        priceVolatilityPct: clampNum($("priceVolatilityPct").value, 0, 80),
+      },
       savedAt: new Date().toISOString(),
     });
     saveScenarios(scenarios);
@@ -457,6 +525,7 @@
     if (!latest) return;
     const payload = {
       app: "FasalMunafa",
+      schemaVersion: 2,
       exportedAt: new Date().toISOString(),
       input: latest.input,
       result: latest.result,
@@ -477,7 +546,7 @@
 
   $("shareBtn").addEventListener("click", async () => {
     if (!latest) return;
-    const url = `${window.location.origin}${window.location.pathname}?${planToParams(latest.input)}`;
+    const url = shareUrl(latest.input);
     try {
       await navigator.clipboard.writeText(url);
       showToast("Share link copied to clipboard.");
@@ -507,8 +576,12 @@
     const acres = clampNum($("acres").value, 0, 100000) || 1;
     // Voice amounts are the total spent; the form holds per-acre costs, so
     // this sets (replaces) that cost head. Say so plainly.
-    const perAcre = Math.round(parsed.amount / acres);
+    const perAcre = Math.min(100000000, Math.round(parsed.amount / acres));
     field.value = perAcre;
+    if ($("crop").value !== "custom") {
+      $("crop").value = "custom"; // hand-changed cost: preset name no longer true
+      renderChips();
+    }
     const label = COST_LABELS.en[parsed.category] || parsed.category;
     status.textContent = `Set ${label} to ${money(perAcre)} per acre (${money(parsed.amount)} total over ${acres} acres). Please verify before relying on it.`;
     update();
@@ -552,7 +625,7 @@
       recognition.onresult = (event) => {
         let transcript = "";
         for (const result of event.results) transcript += result[0].transcript;
-        $("voiceText").value = transcript;
+        $("voiceText").value = transcript.slice(0, 200);
         if (event.results[event.results.length - 1].isFinal) applyPhrase(transcript);
       };
       recognition.onerror = (event) => {
@@ -587,7 +660,7 @@
       if (!latest) return;
       const { input, result, risk } = latest;
       const label = PRESETS[input.crop]?.label || "Custom crop";
-      const link = `${window.location.origin}${window.location.pathname}?${planToParams(input)}`;
+      const link = shareUrl(input);
       const text = [
         `🌾 FasalMunafa plan: ${label}, ${input.acres} acres`,
         `Expected profit: ${money(result.profit)} (${money(result.profitPerAcre)}/acre)`,
@@ -609,6 +682,34 @@
   document.querySelectorAll("input").forEach((el) => {
     el.addEventListener("input", update);
   });
+  // Proper English validation: out-of-range or empty numbers are corrected
+  // in the form itself (not silently clamped only inside the maths) and
+  // the farmer is told exactly what changed.
+  document.querySelectorAll('input[type="number"]').forEach((el) => {
+    el.addEventListener("change", () => {
+      const label =
+        el.closest("label")?.querySelector("span")?.textContent?.trim() || "This field";
+      const min = el.min === "" ? 0 : Number(el.min);
+      const max = el.max === "" ? Infinity : Number(el.max);
+      if (el.value.trim() === "" || !Number.isFinite(Number(el.value))) {
+        el.value = min;
+        showToast(`Please enter a number for ${label}. It has been set to ${min}.`);
+      } else if (Number(el.value) < min || Number(el.value) > max) {
+        el.value = clampNum(el.value, min, max);
+        showToast(
+          `Please enter a value between ${min.toLocaleString("en-PK")} and ` +
+            `${max.toLocaleString("en-PK")} for ${label}. It has been corrected to ` +
+            `${Number(el.value).toLocaleString("en-PK")}.`,
+        );
+      } else {
+        return;
+      }
+      document
+        .querySelectorAll(`[data-range-for="${el.id}"]`)
+        .forEach((range) => (range.value = el.value));
+      update();
+    });
+  });
   // Editing preset numbers by hand means it is no longer that preset.
   document
     .querySelectorAll("#yieldPerAcre, #pricePerMaund, [data-cost]")
@@ -622,10 +723,6 @@
     );
 
   // Crop chips (clickable alternative to the dropdown)
-  const CROP_CHIPS = {
-    en: [["wheat", "🌾 Wheat"], ["cotton", "☁️ Cotton"], ["rice", "🍚 Rice"], ["maize", "🌽 Maize"], ["sugarcane", "🎋 Sugarcane"], ["custom", "✏️ Custom"]],
-    ur: [["wheat", "🌾 گندم"], ["cotton", "☁️ کپاس"], ["rice", "🍚 چاول"], ["maize", "🌽 مکئی"], ["sugarcane", "🎋 گنا"], ["custom", "✏️ اپنی فصل"]],
-  };
   function renderChips() {
     const wrap = $("cropChips");
     if (!wrap) return;
@@ -657,89 +754,6 @@
   });
 
   // Urdu / English interface toggle
-  const I18N = {
-    en: {
-      heroTitle: "Know your munafa <span>before</span> you sow.",
-      heroLede: "A pre-season crop planner for Pakistani farmers. Compare crops, find your break-even price and yield, include batai share and udhaar cost, and see the risk — not just one hopeful number.",
-      planHeading: "1. Your crop plan", chooseCrop: "Choose your crop",
-      land: "Land (acres)", yield: "Expected yield (maund / acre)",
-      price: "Expected price (Rs / maund)", byProduct: "By-product income (Rs / acre, e.g. bhusa)",
-      costsHeading: "Costs per acre (Rs)", voiceBtn: "🎙 Speak a cost in Urdu", addPhrase: "Add phrase",
-      seed: "Seed (بیج)", fertiliser: "Fertiliser / Khaad (کھاد)", pesticide: "Pesticide / Spray",
-      irrigation: "Irrigation / Diesel / Bijli", labour: "Labour (مزدوری)",
-      machinery: "Machinery / Harvest", landRent: "Land rent / Theka", other: "Other",
-      bataiHeading: "Batai & udhaar", revenueShare: "Your share of crop revenue (%)",
-      costShare: "Your share of costs (%)", borrowed: "Amount borrowed / udhaar (Rs)",
-      markup: "Seasonal markup on udhaar (%)", riskAssumptions: "Risk assumptions",
-      yieldUncertainty: "Yield uncertainty (± %)", priceUncertainty: "Price uncertainty (± %)",
-      resultsHeading: "2. Your result", expectedProfit: "Expected profit",
-      totalRevenue: "Total revenue (your share)", totalCost: "Total cost (incl. udhaar markup)",
-      costPerAcre: "Cost per acre", breakEvenPrice: "Break-even price", breakEvenYield: "Break-even yield",
-      chanceProfit: "chance of profit", badSeason: "Bad season (10th percentile)",
-      typicalSeason: "Typical season (median)", goodSeason: "Good season (90th percentile)",
-      breakdownHeading: "Where the money goes",
-      saveScenario: "Save as scenario", shareLink: "Copy share link",
-      exportPlan: "Export plan (JSON)", printPdf: "Print / PDF",
-      compareHeading: "3. Compare scenarios",
-      disclaimer: "Demo figures are illustrative only. Always enter your own costs, expected yield, and current mandi rate. This tool does not give financial advice.",
-      shareHelp: "100 = owner-farmer · 50 = typical batai/hari share",
-      markupHelp: "Extra you repay above the borrowed amount, for the season",
-      riskSim: "Risk simulation", riskSeasons: "(2,000 seasons)",
-      riskNote: "Simulation varies yield and price around your estimates. It shows risk, not a prediction.",
-      sensitivity: "Sensitivity", sensitivitySub: "profit if yield / price change",
-      sensitivityNote: "Rows: yield change. Columns: price change. Red cells lose money.",
-      compareNote: "Save a wheat plan, change the crop and numbers, save again — then compare profit, break-even, and risk side by side before deciding what to sow.",
-      thScenario: "Scenario", thAcres: "Acres", thProfit: "Profit", thProfitAcre: "Profit / acre",
-      thBreakEven: "Break-even price", thChance: "Chance of profit",
-      voiceHint: "Try: “khaad par paanch hazaar lagay” — or type a phrase below.",
-      margin: "Profit margin on revenue", financeCost: "Udhaar markup cost",
-      totalYield: "Total expected yield", whatsapp: "Share on WhatsApp",
-      navPlan: "Plan", navResult: "Result", navCompare: "Compare",
-      noScenarios: "No saved scenarios yet. Save your current plan to compare it here.",
-      loadScenario: "Load", deleteScenario: "Delete",
-    },
-    ur: {
-      heroTitle: "بوائی سے <span>پہلے</span> اپنا منافع جانیں۔",
-      heroLede: "پاکستانی کسانوں کے لیے فصل کی منصوبہ بندی۔ فصلوں کا موازنہ کریں، بریک ایون قیمت اور پیداوار جانیں، بٹائی اور ادھار کی لاگت شامل کریں، اور خطرہ بھی دیکھیں۔",
-      planHeading: "۱۔ آپ کی فصل کا منصوبہ", chooseCrop: "اپنی فصل منتخب کریں",
-      land: "زمین (ایکڑ)", yield: "متوقع پیداوار (من فی ایکڑ)",
-      price: "متوقع قیمت (روپے فی من)", byProduct: "ضمنی آمدنی (روپے فی ایکڑ، مثلاً بھوسا)",
-      costsHeading: "فی ایکڑ اخراجات (روپے)", voiceBtn: "🎙 اردو میں خرچ بولیں", addPhrase: "شامل کریں",
-      seed: "بیج", fertiliser: "کھاد", pesticide: "اسپرے / دوائی",
-      irrigation: "پانی / ڈیزل / بجلی", labour: "مزدوری",
-      machinery: "مشینری / کٹائی", landRent: "ٹھیکہ / کرایہ", other: "دیگر",
-      bataiHeading: "بٹائی اور ادھار", revenueShare: "فصل کی آمدنی میں آپ کا حصہ (%)",
-      costShare: "اخراجات میں آپ کا حصہ (%)", borrowed: "ادھار کی رقم (روپے)",
-      markup: "ادھار پر موسمی منافع (%)", riskAssumptions: "خطرے کے اندازے",
-      yieldUncertainty: "پیداوار میں غیر یقینی (± %)", priceUncertainty: "قیمت میں غیر یقینی (± %)",
-      resultsHeading: "۲۔ آپ کا نتیجہ", expectedProfit: "متوقع منافع",
-      totalRevenue: "کل آمدنی (آپ کا حصہ)", totalCost: "کل لاگت (ادھار سمیت)",
-      costPerAcre: "فی ایکڑ لاگت", breakEvenPrice: "بریک ایون قیمت", breakEvenYield: "بریک ایون پیداوار",
-      chanceProfit: "منافع کا امکان", badSeason: "برا موسم (۱۰واں درجہ)",
-      typicalSeason: "عام موسم (درمیانی)", goodSeason: "اچھا موسم (۹۰واں درجہ)",
-      breakdownHeading: "پیسہ کہاں جاتا ہے",
-      saveScenario: "منصوبہ محفوظ کریں", shareLink: "لنک کاپی کریں",
-      exportPlan: "منصوبہ برآمد کریں (JSON)", printPdf: "پرنٹ / PDF",
-      compareHeading: "۳۔ منصوبوں کا موازنہ",
-      disclaimer: "ڈیمو اعداد صرف مثال ہیں۔ ہمیشہ اپنے اخراجات، متوقع پیداوار اور موجودہ منڈی نرخ درج کریں۔ یہ آلہ مالی مشورہ نہیں دیتا۔",
-      shareHelp: "۱۰۰ = مالک کسان · ۵۰ = عام بٹائی حصہ",
-      markupHelp: "موسم کے لیے ادھار سے زائد ادائیگی",
-      riskSim: "خطرے کی نقل", riskSeasons: "(۲٬۰۰۰ موسم)",
-      riskNote: "یہ نقل پیداوار اور قیمت کو آپ کے اندازوں کے گرد بدلتی ہے۔ یہ خطرہ دکھاتی ہے، پیش گوئی نہیں۔",
-      sensitivity: "حساسیت", sensitivitySub: "پیداوار / قیمت بدلنے پر منافع",
-      sensitivityNote: "قطاریں: پیداوار کی تبدیلی۔ کالم: قیمت کی تبدیلی۔ سرخ خانے نقصان دکھاتے ہیں۔",
-      compareNote: "گندم کا منصوبہ محفوظ کریں، فصل اور اعداد بدلیں، دوبارہ محفوظ کریں — پھر بوائی سے پہلے منافع، بریک ایون اور خطرے کا موازنہ کریں۔",
-      thScenario: "منصوبہ", thAcres: "ایکڑ", thProfit: "منافع", thProfitAcre: "منافع فی ایکڑ",
-      thBreakEven: "بریک ایون قیمت", thChance: "منافع کا امکان",
-      voiceHint: "مثال: ”کھاد پر پانچ ہزار لگے“ — یا نیچے لکھیں۔",
-      margin: "آمدنی پر منافع کا تناسب", financeCost: "ادھار کی اضافی لاگت",
-      totalYield: "کل متوقع پیداوار", whatsapp: "واٹس ایپ پر بھیجیں",
-      navPlan: "منصوبہ", navResult: "نتیجہ", navCompare: "موازنہ",
-      noScenarios: "ابھی کوئی منصوبہ محفوظ نہیں۔ موازنے کے لیے موجودہ منصوبہ محفوظ کریں۔",
-      loadScenario: "کھولیں", deleteScenario: "حذف کریں",
-    },
-  };
-
   function applyLanguage(lang) {
     document.documentElement.lang = lang === "ur" ? "ur" : "en";
     document.documentElement.dir = lang === "ur" ? "rtl" : "ltr";
@@ -826,12 +840,11 @@
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
-})();
 
   // Glass ripple on buttons
   document.addEventListener("click", (event) => {
     const btn = event.target.closest("button, .chip, .dock a");
-    if (!btn) return;
+    if (!btn || prefersReducedMotion()) return;
     const rect = btn.getBoundingClientRect();
     const ripple = document.createElement("span");
     ripple.className = "ripple";
@@ -842,3 +855,4 @@
     btn.appendChild(ripple);
     setTimeout(() => ripple.remove(), 650);
   });
+})();
