@@ -115,3 +115,65 @@ test("handles empty input without NaN", () => {
   assert.equal(result.profit, 0);
   assert.equal(result.breakEvenPricePerMaund, null);
 });
+
+test("parses Urdu-script cost phrases (speech recognition output)", () => {
+  const parsed = parseUrduCostPhrase("کھاد پر پانچ ہزار لگے");
+  assert.equal(parsed.amount, 5000);
+  assert.equal(parsed.category, "fertiliser");
+  assert.equal(parseUrduCostPhrase("بیج پر آٹھ ہزار").category, "seed");
+});
+
+test("extreme or invalid input stays finite", () => {
+  const result = calculatePlan({
+    acres: Infinity,
+    yieldPerAcre: "abc",
+    pricePerMaund: -5,
+    costsPerAcre: { seed: NaN, fertiliser: -100 },
+    revenueSharePct: 250,
+  });
+  assert.ok(Number.isFinite(result.profit));
+  assert.equal(result.farmerRevenue, 0);
+});
+
+test("calc caps keep every output finite at extreme values", () => {
+  const result = calculatePlan({
+    acres: 1e308,
+    yieldPerAcre: 1e308,
+    pricePerMaund: 1e308,
+    borrowedAmount: 1e308,
+    markupPct: 1e308,
+    costsPerAcre: { seed: 1e308 },
+  });
+  for (const value of Object.values(result)) {
+    if (typeof value === "number") assert.ok(Number.isFinite(value));
+  }
+  assert.equal(result.acres, 100000);
+});
+
+test("real metrics: ROI, margin, finance cost and total yield", () => {
+  const result = calculatePlan({ ...wheat, borrowedAmount: 200000, markupPct: 15 });
+  assert.equal(result.totalYieldMaund, 200);
+  assert.equal(result.financeCost, 30000);
+  assert.equal(result.profit, 387000);
+  assert.ok(Math.abs(result.roiPct - (387000 / 313000) * 100) < 1e-9);
+  assert.ok(Math.abs(result.marginPct - (387000 / 700000) * 100) < 1e-9);
+});
+
+test("parser fraction idioms and word-boundary categories", () => {
+  assert.equal(parseUrduCostPhrase("khaad dhai lakh").amount, 250000);
+  assert.equal(parseUrduCostPhrase("beej saarhe paanch hazaar").amount, 5500);
+  assert.equal(parseUrduCostPhrase("spray sawa do lakh").amount, 225000);
+  assert.equal(parseUrduCostPhrase("parent ko paanch hazaar").category, null);
+  assert.equal(parseUrduCostPhrase("khaad 999999999999999").amount, null);
+});
+
+test("simulation volatility is capped, not explosive", () => {
+  const risk = simulateRisk(wheat, {
+    runs: 500,
+    seed: 3,
+    yieldVolatilityPct: 100000,
+    priceVolatilityPct: -50,
+  });
+  assert.ok(risk.profits.every(Number.isFinite));
+  assert.ok(risk.probabilityOfProfitPct >= 0 && risk.probabilityOfProfitPct <= 100);
+});
