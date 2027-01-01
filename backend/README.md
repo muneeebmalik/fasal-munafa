@@ -47,7 +47,17 @@ docker run -p 8000:8000 -v fasal-data:/data fasal-munafa-api
 - Database: set `MONGODB_URI` to a MongoDB Atlas connection string to use
   MongoDB (recommended for deployment, plans persist). Without it, the API
   falls back to SQLite at `FASAL_DB_PATH` (default `backend/fasal.db`).
-- CORS is open for the demo frontend; restrict origins and add authentication
-  before storing real user data in production.
+- CORS defaults to the GitHub Pages frontend + localhost; override with
+  `FASAL_CORS_ORIGINS` (comma-separated).
+- Saved-plan endpoints require an `X-API-Key` header when `FASAL_API_KEY` is
+  set. Set it before deploying with real data — without it, anyone who can
+  reach the API can list or delete saved plans.
 - Calculation logic in `app/calc.py` mirrors `src/calc.js`; tests assert both
   produce identical headline numbers.
+- Abuse guards: `/api/*` is rate-limited per client IP (default 120/min,
+  `FASAL_RATE_LIMIT_PER_MIN`, 0 disables for trusted local use), request
+  bodies are capped at 64 KB by actual streamed bytes, unknown JSON fields
+  are rejected, stored plans are capped at 1,000, and every response sends
+  CSP/nosniff/frame/referrer headers. CORS never honours a `*` origin.
+- Storage is schema v2 (`schemaVersion` on every plan); v1 SQLite databases
+  and legacy Mongo documents are migrated/normalised automatically.
