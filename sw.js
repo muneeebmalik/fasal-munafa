@@ -1,10 +1,12 @@
-const CACHE = "fasal-munafa-v13";
+const CACHE = "fasal-munafa-v14";
+// Asset versions must match index.html (?v=12) or the offline copy goes stale.
 const ASSETS = [
   ".",
   "index.html",
-  "styles.css?v=5",
-  "src/calc.js?v=5",
-  "src/app.js?v=5",
+  "styles.css?v=12",
+  "src/theme-init.js?v=12",
+  "src/calc.js?v=12",
+  "src/app.js?v=12",
   "manifest.json",
   "icon.svg",
 ];
@@ -25,14 +27,25 @@ self.addEventListener("activate", (event) => {
 });
 
 // Network-first so new deploys show immediately; cache is the offline fallback.
+// Only successful same-origin GET responses are cached (never errors, API
+// calls, or cross-origin font responses).
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        }
         return response;
       })
-      .catch(() => caches.match(event.request)),
+      .catch(() =>
+        caches.match(event.request).then(
+          (cached) => cached || caches.match("index.html"),
+        ),
+      ),
   );
 });
