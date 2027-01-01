@@ -21,9 +21,27 @@ Digital khata/ledger apps for farmers already exist, including voice-based ones.
 - **Crop scenario comparison** — save wheat vs cotton vs maize plans and compare profit, break-even, and risk side by side
 - **Urdu voice cost entry** — say or type “khaad par paanch hazaar lagay” and the parser extracts amount + category
 
-## Screenshot
+## Screenshots
 
-![FasalMunafa home screen](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2Ffasal-munafa%2F&screenshot=true&meta=false&embed=screenshot.url)
+Click any screenshot to open the live project.
+
+### Planner
+
+[![FasalMunafa planner](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2Ffasal-munafa%2F%3Fv%3D13&screenshot=true&meta=false&embed=screenshot.url)](https://muneeebmalik.github.io/fasal-munafa/?v=13)
+
+*Pick a crop, set acres, expected yield and mandi rate, and edit per-acre
+costs — profit, ROI, break-even price/yield and the Monte Carlo risk
+histogram update live. Urdu (اردو) RTL toggle, voice cost entry and
+WhatsApp sharing are built in.*
+
+### Full page
+
+[![FasalMunafa full page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2Ffasal-munafa%2F%3Fv%3D13&screenshot=true&meta=false&embed=screenshot.url&screenshot.fullPage=true)](https://muneeebmalik.github.io/fasal-munafa/?v=13)
+
+*The whole planner on one page: crop presets, cost heads, batai
+(sharecropper) and udhaar (loan markup) modelling, sensitivity table,
+saved-scenario comparison and shareable plan links. Works offline as an
+installable PWA.*
 
 ## Features
 
