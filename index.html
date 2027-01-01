@@ -11,12 +11,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=12" />
+    <link rel="stylesheet" href="styles.css?v=13" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#123d22" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <script src="src/theme-init.js?v=12"></script>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'"
+    />
+    <script src="src/theme-init.js?v=13"></script>
   </head>
   <body>
     <header class="hero">
@@ -51,9 +55,9 @@
         <div id="cropChips" class="chips" role="group" aria-label="Choose crop"></div>
 
         <div class="grid two">
-          <label class="visually-hidden">
+          <label class="visually-hidden" aria-hidden="true">
             Crop
-            <select id="crop">
+            <select id="crop" tabindex="-1" aria-hidden="true">
               <option value="wheat">Wheat (گندم)</option>
               <option value="cotton">Cotton / Phutti (کپاس)</option>
               <option value="rice">Rice (چاول)</option>
@@ -64,19 +68,19 @@
           </label>
           <label>
             <span data-i18n="land">Land (acres)</span>
-            <input id="acres" type="number" min="0" step="0.25" value="5" />
+            <input id="acres" type="number" min="0" max="100000" inputmode="decimal" step="0.25" value="5" />
           </label>
           <label>
             <span data-i18n="yield">Expected yield (maund / acre)</span>
-            <input id="yieldPerAcre" type="number" min="0" step="0.5" value="40" />
+            <input id="yieldPerAcre" type="number" min="0" max="100000" inputmode="decimal" step="0.5" value="40" />
           </label>
           <label>
             <span data-i18n="price">Expected price (Rs / maund)</span>
-            <input id="pricePerMaund" type="number" min="0" step="50" value="3500" />
+            <input id="pricePerMaund" type="number" min="0" max="10000000" inputmode="decimal" step="50" value="3500" />
           </label>
           <label>
             <span data-i18n="byProduct">By-product income (Rs / acre, e.g. bhusa)</span>
-            <input id="byProductPerAcre" type="number" min="0" step="100" value="0" />
+            <input id="byProductPerAcre" type="number" min="0" max="100000000" inputmode="decimal" step="100" value="0" />
           </label>
         </div>
 
@@ -100,36 +104,36 @@
         </div>
 
         <div class="grid two" id="costGrid">
-          <label><span data-i18n="seed">Seed (بیج)</span><input data-cost="seed" type="number" min="0" step="100" value="5400" /></label>
-          <label><span data-i18n="fertiliser">Fertiliser / Khaad (کھاد)</span><input data-cost="fertiliser" type="number" min="0" step="100" value="27000" /></label>
-          <label><span data-i18n="pesticide">Pesticide / Spray</span><input data-cost="pesticide" type="number" min="0" step="100" value="4000" /></label>
-          <label><span data-i18n="irrigation">Irrigation / Diesel / Bijli</span><input data-cost="irrigation" type="number" min="0" step="100" value="6200" /></label>
-          <label><span data-i18n="labour">Labour (مزدوری)</span><input data-cost="labour" type="number" min="0" step="100" value="8000" /></label>
-          <label><span data-i18n="machinery">Machinery / Harvest</span><input data-cost="machinery" type="number" min="0" step="100" value="6000" /></label>
-          <label><span data-i18n="landRent">Land rent / Theka</span><input data-cost="landRent" type="number" min="0" step="100" value="0" /></label>
-          <label><span data-i18n="other">Other</span><input data-cost="other" type="number" min="0" step="100" value="0" /></label>
+          <label><span data-i18n="seed">Seed (بیج)</span><input data-cost="seed" type="number" min="0" max="100000000" inputmode="decimal" step="100" value="5400" /></label>
+          <label><span data-i18n="fertiliser">Fertiliser / Khaad (کھاد)</span><input data-cost="fertiliser" type="number" min="0" max="100000000" inputmode="decimal" step="100" value="27000" /></label>
+          <label><span data-i18n="pesticide">Pesticide / Spray</span><input data-cost="pesticide" type="number" min="0" max="100000000" inputmode="decimal" step="100" value="4000" /></label>
+          <label><span data-i18n="irrigation">Irrigation / Diesel / Bijli</span><input data-cost="irrigation" type="number" min="0" max="100000000" inputmode="decimal" step="100" value="6200" /></label>
+          <label><span data-i18n="labour">Labour (مزدوری)</span><input data-cost="labour" type="number" min="0" max="100000000" inputmode="decimal" step="100" value="8000" /></label>
+          <label><span data-i18n="machinery">Machinery / Harvest</span><input data-cost="machinery" type="number" min="0" max="100000000" inputmode="decimal" step="100" value="6000" /></label>
+          <label><span data-i18n="landRent">Land rent / Theka</span><input data-cost="landRent" type="number" min="0" max="100000000" inputmode="decimal" step="100" value="0" /></label>
+          <label><span data-i18n="other">Other</span><input data-cost="other" type="number" min="0" max="100000000" inputmode="decimal" step="100" value="0" /></label>
         </div>
 
         <h3 data-i18n="bataiHeading">Batai &amp; udhaar</h3>
         <div class="grid two">
           <label>
             <span data-i18n="revenueShare">Your share of crop revenue (%)</span>
-            <input id="revenueSharePct" type="number" min="0" max="100" step="5" value="100" />
+            <input id="revenueSharePct" type="number" min="0" max="100" inputmode="decimal" step="5" value="100" />
             <input type="range" min="0" max="100" step="5" value="100" data-range-for="revenueSharePct" aria-label="Revenue share slider" />
             <small><span data-i18n="shareHelp">100 = owner-farmer · 50 = typical batai/hari share</span></small>
           </label>
           <label>
             <span data-i18n="costShare">Your share of costs (%)</span>
-            <input id="costSharePct" type="number" min="0" max="100" step="5" value="100" />
+            <input id="costSharePct" type="number" min="0" max="100" inputmode="decimal" step="5" value="100" />
             <input type="range" min="0" max="100" step="5" value="100" data-range-for="costSharePct" aria-label="Cost share slider" />
           </label>
           <label>
             <span data-i18n="borrowed">Amount borrowed / udhaar (Rs)</span>
-            <input id="borrowedAmount" type="number" min="0" step="1000" value="0" />
+            <input id="borrowedAmount" type="number" min="0" max="1000000000" inputmode="decimal" step="1000" value="0" />
           </label>
           <label>
             <span data-i18n="markup">Seasonal markup on udhaar (%)</span>
-            <input id="markupPct" type="number" min="0" step="1" value="0" />
+            <input id="markupPct" type="number" min="0" max="500" inputmode="decimal" step="1" value="0" />
             <small><span data-i18n="markupHelp">Extra you repay above the borrowed amount, for the season</span></small>
           </label>
         </div>
@@ -138,12 +142,12 @@
         <div class="grid two">
           <label>
             <span data-i18n="yieldUncertainty">Yield uncertainty (± %)</span>
-            <input id="yieldVolatilityPct" type="number" min="0" max="80" step="5" value="20" />
+            <input id="yieldVolatilityPct" type="number" min="0" max="80" inputmode="decimal" step="5" value="20" />
             <input type="range" min="0" max="80" step="5" value="20" data-range-for="yieldVolatilityPct" aria-label="Yield uncertainty slider" />
           </label>
           <label>
             <span data-i18n="priceUncertainty">Price uncertainty (± %)</span>
-            <input id="priceVolatilityPct" type="number" min="0" max="80" step="5" value="15" />
+            <input id="priceVolatilityPct" type="number" min="0" max="80" inputmode="decimal" step="5" value="15" />
             <input type="range" min="0" max="80" step="5" value="15" data-range-for="priceVolatilityPct" aria-label="Price uncertainty slider" />
           </label>
         </div>
@@ -247,7 +251,8 @@
     </nav>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <script src="src/calc.js?v=12"></script>
-    <script src="src/app.js?v=12"></script>
+    <script src="src/calc.js?v=13"></script>
+    <script src="src/data.js?v=13"></script>
+    <script src="src/app.js?v=13"></script>
   </body>
 </html>
