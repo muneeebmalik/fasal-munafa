@@ -13,6 +13,7 @@ from pathlib import Path
 DB_PATH = Path(os.environ.get("FASAL_DB_PATH", Path(__file__).parent.parent / "fasal.db"))
 MONGODB_URI = os.environ.get("MONGODB_URI", "").strip()
 
+SCHEMA_VERSION = 2
 _mongo_collection = None
 
 
@@ -36,6 +37,7 @@ def _connect() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS plans (
@@ -44,10 +46,19 @@ def _connect() -> sqlite3.Connection:
             crop TEXT NOT NULL DEFAULT 'custom',
             payload TEXT NOT NULL,
             profit REAL,
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL,
+            schema_version INTEGER NOT NULL DEFAULT 2
         )
         """
     )
+    # v1 -> v2 migration for databases created before schema_version existed.
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(plans)")}
+    if "schema_version" not in columns:
+        conn.execute(
+            "ALTER TABLE plans ADD COLUMN schema_version INTEGER NOT NULL DEFAULT 1"
+        )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_plans_created_at ON plans(created_at)")
+    conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
     return conn
 
 
@@ -60,9 +71,10 @@ def _sqlite_row(row: sqlite3.Row) -> dict:
         "id": row["id"],
         "name": row["name"],
         "crop": row["crop"],
-        "payload": payload,
+        "payload": payload if isinstance(payload, dict) else {},
         "profit": row["profit"],
         "createdAt": row["created_at"],
+        "schemaVersion": row["schema_version"] if "schema_version" in row.keys() else 1,
     }
 
 
@@ -82,23 +94,45 @@ def create_plan(name: str, crop: str, payload: dict, profit: float) -> dict:
         doc = {
             "name": name, "crop": crop, "payload": payload,
             "profit": profit, "createdAt": created_at,
+            "schemaVersion": SCHEMA_VERSION,
         }
         result = _mongo().insert_one(doc)
         return {"id": str(result.inserted_id), **doc}
     with _connect() as conn:
         cursor = conn.execute(
-            "INSERT INTO plans (name, crop, payload, profit, created_at) VALUES (?, ?, ?, ?, ?)",
-            (name, crop, json.dumps(payload), profit, created_at),
+            "INSERT INTO plans (name, crop, payload, profit, created_at, schema_version)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (name, crop, json.dumps(payload), profit, created_at, SCHEMA_VERSION),
         )
         plan_id = cursor.lastrowid
     return get_plan(plan_id)
+
+
+def _mongo_doc(doc: dict) -> dict:
+    """Normalise legacy Mongo docs (pre-schemaVersion) to the v2 shape."""
+    return {
+        "id": str(doc.pop("_id")),
+        "name": str(doc.get("name", "Saved plan")),
+        "crop": str(doc.get("crop", "custom")),
+        "payload": doc.get("payload") if isinstance(doc.get("payload"), dict) else {},
+        "profit": doc.get("profit"),
+        "createdAt": doc.get("createdAt"),
+        "schemaVersion": doc.get("schemaVersion", 1),
+    }
+
+
+def count_plans() -> int:
+    if using_mongo():
+        return _mongo().count_documents({})
+    with _connect() as conn:
+        return conn.execute("SELECT COUNT(*) FROM plans").fetchone()[0]
 
 
 def list_plans(limit: int = 100) -> list[dict]:
     limit = max(1, min(100, limit))
     if using_mongo():
         docs = _mongo().find().sort("_id", -1).limit(limit)
-        return [{"id": str(d.pop("_id")), **d} for d in docs]
+        return [_mongo_doc(d) for d in docs]
     with _connect() as conn:
         rows = conn.execute("SELECT * FROM plans ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
     return [_sqlite_row(row) for row in rows]
@@ -115,7 +149,7 @@ def get_plan(plan_id) -> dict | None:
             return None
         if not doc:
             return None
-        return {"id": str(doc.pop("_id")), **doc}
+        return _mongo_doc(doc)
     with _connect() as conn:
         row = conn.execute("SELECT * FROM plans WHERE id = ?", (plan_id,)).fetchone()
     return _sqlite_row(row) if row else None
