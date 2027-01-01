@@ -10,17 +10,34 @@ COST_FIELDS = [
 ]
 
 
+CAPS = {
+    "acres": 100_000, "yieldPerAcre": 100_000, "pricePerMaund": 10_000_000,
+    "byProductPerAcre": 100_000_000, "costPerAcre": 100_000_000,
+    "borrowedAmount": 1_000_000_000, "markupPct": 500, "parserAmount": 10**12,
+}
+
+
+def _capped(value, cap):
+    try:
+        number = float(value or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    if number != number or number in (float("inf"), float("-inf")):
+        return 0.0
+    return min(cap, max(0.0, number))
+
+
 def calculate_plan(data: dict) -> dict:
-    acres = max(0.0, data.get("acres", 0) or 0)
-    yield_per_acre = max(0.0, data.get("yieldPerAcre", 0) or 0)
-    price = max(0.0, data.get("pricePerMaund", 0) or 0)
-    by_product = max(0.0, data.get("byProductPerAcre", 0) or 0)
+    acres = _capped(data.get("acres"), CAPS["acres"])
+    yield_per_acre = _capped(data.get("yieldPerAcre"), CAPS["yieldPerAcre"])
+    price = _capped(data.get("pricePerMaund"), CAPS["pricePerMaund"])
+    by_product = _capped(data.get("byProductPerAcre"), CAPS["byProductPerAcre"])
     revenue_share = min(100, max(0, data.get("revenueSharePct", 100))) / 100
     cost_share = min(100, max(0, data.get("costSharePct", 100))) / 100
-    borrowed = max(0.0, data.get("borrowedAmount", 0) or 0)
-    markup = max(0.0, data.get("markupPct", 0) or 0)
+    borrowed = _capped(data.get("borrowedAmount"), CAPS["borrowedAmount"])
+    markup = _capped(data.get("markupPct"), CAPS["markupPct"])
 
-    costs = {f: max(0.0, (data.get("costsPerAcre") or {}).get(f, 0) or 0) for f in COST_FIELDS}
+    costs = {f: _capped((data.get("costsPerAcre") or {}).get(f), CAPS["costPerAcre"]) for f in COST_FIELDS}
     cost_per_acre = sum(costs.values())
 
     total_yield = acres * yield_per_acre
@@ -64,6 +81,8 @@ def calculate_plan(data: dict) -> dict:
 def simulate_risk(data: dict, runs: int = 2000, yield_volatility_pct: float = 20,
                   price_volatility_pct: float = 15, seed: int = 42) -> dict:
     runs = min(20000, max(100, runs))
+    yield_volatility_pct = min(80, max(0, yield_volatility_pct))
+    price_volatility_pct = min(80, max(0, price_volatility_pct))
     rng = random.Random(seed)
     profits = []
     for _ in range(runs):
@@ -99,7 +118,7 @@ URDU_NUMBERS = {
     "chaudah": 14, "pandrah": 15, "solah": 16, "satrah": 17, "atharah": 18,
     "unnees": 19, "bees": 20, "tees": 30, "chalees": 40, "pachaas": 50,
     "saath": 60, "sattar": 70, "assi": 80, "navay": 90, "sau": 100, "so": 100,
-    "ایک": 1, "دو": 2, "تین": 3, "چار": 4, "پانچ": 5, "چھ": 6, "سات": 7,
+    "ایک": 1, "دو": 2, "تین": 3, "چار": 4, "پانچ": 5, "چھ": 6, "چھے": 6, "سات": 7,
     "آٹھ": 8, "نو": 9, "دس": 10, "گیارہ": 11, "بارہ": 12, "تیرہ": 13,
     "چودہ": 14, "پندرہ": 15, "سولہ": 16, "سترہ": 17, "اٹھارہ": 18,
     "انیس": 19, "بیس": 20, "تیس": 30, "چالیس": 40, "پچاس": 50,
@@ -126,15 +145,24 @@ def parse_urdu_cost_phrase(text: str) -> dict:
     normalised = re.sub(r"[^a-z0-9\s.\u0600-\u06FF]", " ", normalised)
     normalised = re.sub(r"\s+", " ", normalised).strip()
 
+    tokens = normalised.split()
+
+    def keyword_hit(keyword):
+        if any("\u0600" <= ch <= "\u06ff" for ch in keyword):
+            return keyword in normalised
+        return any(t == keyword or (len(keyword) >= 6 and t.startswith(keyword)) for t in tokens)
+
     category = None
     for name, keywords in CATEGORY_KEYWORDS:
-        if any(k in normalised for k in keywords):
+        if any(keyword_hit(k) for k in keywords):
             category = name
             break
 
     match = re.search(r"(\d+(?:\.\d+)?)\s*(hazaar|hazar|lakh|lac|crore|karor|ہزار|لاکھ|کروڑ)?", normalised)
     if match:
         amount = round(float(match.group(1)) * URDU_MULTIPLIERS.get(match.group(2), 1))
+        if amount > CAPS["parserAmount"]:
+            amount = None
         return {"amount": amount, "category": category, "transcript": text}
 
     words = normalised.split()
@@ -142,7 +170,28 @@ def parse_urdu_cost_phrase(text: str) -> dict:
     i = 0
     while i < len(words):
         word = words[i]
-        if word in URDU_NUMBERS:
+        if word in ("dhai", "ڈھائی"):
+            nxt = words[i + 1] if i + 1 < len(words) else None
+            if nxt in URDU_MULTIPLIERS:
+                amount = (amount or 0) + 2.5 * URDU_MULTIPLIERS[nxt]
+                i += 1
+        elif word in ("saarhe", "saade", "sade", "ساڑھے"):
+            n = URDU_NUMBERS.get(words[i + 1]) if i + 1 < len(words) else None
+            mult = URDU_MULTIPLIERS.get(words[i + 2]) if i + 2 < len(words) else None
+            if n is not None and mult:
+                amount = (amount or 0) + (n + 0.5) * mult
+                i += 2
+        elif word in ("sawa", "سوا"):
+            n = URDU_NUMBERS.get(words[i + 1]) if i + 1 < len(words) else None
+            mult_after = URDU_MULTIPLIERS.get(words[i + 2]) if i + 2 < len(words) else None
+            mult = URDU_MULTIPLIERS.get(words[i + 1]) if i + 1 < len(words) else None
+            if n is not None and mult_after:
+                amount = (amount or 0) + (n + 0.25) * mult_after
+                i += 2
+            elif mult:
+                amount = (amount or 0) + 1.25 * mult
+                i += 1
+        elif word in URDU_NUMBERS:
             value = URDU_NUMBERS[word]
             nxt = words[i + 1] if i + 1 < len(words) else None
             if nxt in URDU_MULTIPLIERS:
@@ -153,4 +202,8 @@ def parse_urdu_cost_phrase(text: str) -> dict:
                 i += 1
             amount = (amount or 0) + value
         i += 1
+    if amount is not None:
+        amount = round(amount)
+        if amount > CAPS["parserAmount"]:
+            amount = None
     return {"amount": amount, "category": category, "transcript": text}
