@@ -11,10 +11,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=11" />
+    <link rel="stylesheet" href="styles.css?v=12" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#144d29" />
+    <meta name="theme-color" content="#123d22" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <script src="src/theme-init.js?v=12"></script>
   </head>
   <body>
     <header class="hero">
@@ -23,16 +25,18 @@
       <div class="wrap">
         <div class="hero-top">
           <p class="eyebrow">FasalMunafa · فصل منافع</p>
-          <button id="langBtn" type="button" class="theme-btn" aria-label="Toggle Urdu language">اردو</button>
-          <button id="themeBtn" type="button" class="theme-btn" aria-label="Toggle dark mode">🌙 Dark</button>
+          <div class="hero-controls">
+            <button id="langBtn" type="button" class="lang-toggle" aria-label="Switch language between English and Urdu" aria-pressed="false"><span class="lang-opt" data-lang-opt="en">EN</span><span class="lang-opt" data-lang-opt="ur">اردو</span></button>
+            <button id="themeBtn" type="button" class="theme-toggle" role="switch" aria-checked="false" aria-label="Dark mode"><span class="toggle-icon" aria-hidden="true">☀</span><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span><span class="toggle-icon" aria-hidden="true">☾</span></button>
+          </div>
         </div>
         <h1 data-i18n="heroTitle">Know your munafa <span>before</span> you sow.</h1>
         <p class="lede">
           <span data-i18n="heroLede">A pre-season crop planner for Pakistani farmers. Compare crops, find your break-even price and yield, include batai share and udhaar cost, and see the risk — not just one hopeful number.</span>
         </p>
-        <div class="hero-pills" aria-hidden="true">
-          <span>🌾 Break-even price</span><span>📉 Risk simulation</span><span>🎙 Urdu voice</span><span>🤝 Batai &amp; udhaar</span>
-        </div>
+        <nav class="hero-pills" aria-label="Jump to a section">
+          <a href="#result">Break-even price</a><a href="#result">Risk simulation</a><a href="#plan">Urdu voice entry</a><a href="#plan">Batai &amp; udhaar</a><a href="#compare">Compare scenarios</a>
+        </nav>
         <p class="disclaimer">
           <span data-i18n="disclaimer">Demo figures are illustrative only. Always enter your own costs, expected yield, and current mandi rate. This tool does not give financial advice.</span>
         </p>
@@ -79,13 +83,15 @@
         <h3 data-i18n="costsHeading">Costs per acre (Rs)</h3>
         <div class="voice-box">
           <button id="voiceBtn" type="button" data-i18n="voiceBtn">🎙 Speak a cost in Urdu</button>
-          <p id="voiceStatus">
+          <p id="voiceStatus" role="status" aria-live="polite">
             <span data-i18n="voiceHint">Try: “khaad par paanch hazaar lagay” — or type a phrase below.</span>
           </p>
           <div class="voice-row">
             <input
               id="voiceText"
               type="text"
+              maxlength="200"
+              autocomplete="off"
               placeholder="e.g. beej par aath hazaar"
               aria-label="Type an Urdu cost phrase"
             />
@@ -161,12 +167,15 @@
           <div><dt>ROI</dt><dd id="roi">—</dd></div>
           <div><dt data-i18n="breakEvenPrice">Break-even price</dt><dd id="breakEvenPrice">—</dd></div>
           <div><dt data-i18n="breakEvenYield">Break-even yield</dt><dd id="breakEvenYield">—</dd></div>
+          <div><dt data-i18n="margin">Profit margin on revenue</dt><dd id="margin">—</dd></div>
+          <div><dt data-i18n="financeCost">Udhaar markup cost</dt><dd id="financeCost">—</dd></div>
+          <div><dt data-i18n="totalYield">Total expected yield</dt><dd id="totalYield">—</dd></div>
         </dl>
 
         <div class="risk">
           <h3><span data-i18n="riskSim">Risk simulation</span> <small data-i18n="riskSeasons">(2,000 seasons)</small></h3>
           <p class="chance"><strong id="chanceProfit">—</strong> <span data-i18n="chanceProfit">chance of profit</span></p>
-          <canvas id="histogram" width="640" height="220" aria-label="Profit distribution chart"></canvas>
+          <canvas id="histogram" width="640" height="220" role="img" aria-label="Profit distribution chart from the risk simulation"></canvas>
           <dl class="stats compact">
             <div><dt data-i18n="badSeason">Bad season (10th percentile)</dt><dd id="p10">—</dd></div>
             <div><dt data-i18n="typicalSeason">Typical season (median)</dt><dd id="median">—</dd></div>
@@ -193,7 +202,7 @@
         <div class="actions">
           <button id="saveScenarioBtn" type="button" data-i18n="saveScenario">Save as scenario</button>
           <button id="shareBtn" type="button" data-i18n="shareLink">Copy share link</button>
-          <button id="whatsappBtn" type="button">💬 WhatsApp</button>
+          <button id="whatsappBtn" type="button" data-i18n="whatsapp">Share on WhatsApp</button>
           <button id="exportBtn" type="button" data-i18n="exportPlan">Export plan (JSON)</button>
           <button id="printBtn" type="button" data-i18n="printPdf">Print / PDF</button>
         </div>
@@ -234,11 +243,11 @@
     </footer>
 
     <nav class="dock" aria-label="Quick navigation">
-      <a href="#plan">🌾 Plan</a><a href="#result">💰 Result</a><a href="#compare">⚖️ Compare</a>
+      <a href="#plan" data-i18n="navPlan">Plan</a><a href="#result" data-i18n="navResult">Result</a><a href="#compare" data-i18n="navCompare">Compare</a>
     </nav>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <script src="src/calc.js?v=11"></script>
-    <script src="src/app.js?v=11"></script>
+    <script src="src/calc.js?v=12"></script>
+    <script src="src/app.js?v=12"></script>
   </body>
 </html>
