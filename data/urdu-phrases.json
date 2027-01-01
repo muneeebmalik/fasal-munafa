@@ -128,5 +128,35 @@
     "text": "پانی پر دو لاکھ",
     "amount": 200000,
     "category": "irrigation"
+  },
+  {
+    "text": "khaad dhai lakh",
+    "amount": 250000,
+    "category": "fertiliser"
+  },
+  {
+    "text": "beej saarhe paanch hazaar",
+    "amount": 5500,
+    "category": "seed"
+  },
+  {
+    "text": "spray sawa do lakh",
+    "amount": 225000,
+    "category": "pesticide"
+  },
+  {
+    "text": "کھاد ڈھائی لاکھ",
+    "amount": 250000,
+    "category": "fertiliser"
+  },
+  {
+    "text": "parent ko paanch hazaar",
+    "amount": 5000,
+    "category": null
+  },
+  {
+    "text": "mazdoor sawa lakh",
+    "amount": 125000,
+    "category": "labour"
   }
 ]
