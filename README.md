@@ -78,9 +78,9 @@ npm test
 npm run eval
 ```
 
-Tests cover profit/break-even maths, batai shares, udhaar markup, reproducible Monte Carlo simulation, sensitivity analysis, and Roman-Urdu phrase parsing. CI runs both on every push.
+Tests cover profit/break-even maths, batai shares, udhaar markup, reproducible Monte Carlo simulation, sensitivity analysis, and Roman-Urdu phrase parsing (21 frontend tests, 15 backend API tests). CI runs frontend tests, the parser evaluation, backend tests, and ESLint/Ruff lint checks on every push.
 
-The Urdu parser is evaluated against a labelled set of 20 Roman-Urdu cost phrases in `data/urdu-phrases.json`: currently **20/20 exact matches** on amount and category. This is a small in-house set, not a real-world accuracy claim — expanding it with field recordings is on the roadmap.
+The Urdu parser is evaluated against a labelled set of 32 Roman-Urdu cost phrases in `data/urdu-phrases.json`: currently **32/32 exact matches** on amount and category. This is a small in-house set, not a real-world accuracy claim — expanding it with field recordings is on the roadmap.
 
 ## How the maths works
 
@@ -107,7 +107,9 @@ tests/              Node tests: calc/parser + static UI wiring audit
 data/urdu-phrases.json  labelled parser benchmark phrases
 scripts/eval-parser.js  parser accuracy evaluation
 manifest.json, sw.js    offline PWA support
-.github/workflows/ci.yml  CI: tests + parser evaluation
+.github/workflows/ci.yml  CI: frontend/backend tests, parser evaluation, lint
+.env.example            Backend environment variables (placeholders)
+LICENSE                 MIT license
 docs/PRODUCT.md     product rationale, competitors, roadmap
 ```
 
@@ -119,7 +121,7 @@ Dockerfile. The frontend works without it; run the backend to save plans
 server-side.
 
 ```bash
-cd backend && pip install -r requirements.txt
+cd backend && pip install -r requirements.txt   # pinned; requirements-dev.txt adds tests/lint
 uvicorn app.main:app --reload --port 8000   # docs at /docs
 ```
 
@@ -128,7 +130,7 @@ uvicorn app.main:app --reload --port 8000   # docs at /docs
 - [x] Urdu script (اردو) interface toggle with RTL layout
 - [ ] Punjabi voice phrases
 - [x] Offline-first PWA
-- [x] Urdu farm-phrase dataset + parser accuracy benchmark (initial 20 phrases)
+- [x] Urdu farm-phrase dataset + parser accuracy benchmark (32 phrases)
 - [ ] Receipt photo OCR for input purchases
 - [ ] Optional mandi price reference data with source + date shown
 - [x] FastAPI backend with saved plans (MongoDB/SQLite, Docker, tests)
@@ -140,6 +142,10 @@ uvicorn app.main:app --reload --port 8000   # docs at /docs
 - Preset figures are illustrative, not current market data.
 - Speech recognition quality depends on browser, accent, and noise; always confirm parsed entries.
 - Simulation is a risk illustration based on user assumptions, not a forecast.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
 
 ## Author
 
