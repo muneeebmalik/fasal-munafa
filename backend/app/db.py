@@ -7,7 +7,7 @@ otherwise falls back to a local SQLite file for development and tests.
 import json
 import os
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 DB_PATH = Path(os.environ.get("FASAL_DB_PATH", Path(__file__).parent.parent / "fasal.db"))
@@ -89,7 +89,7 @@ def init_db() -> None:
 
 
 def create_plan(name: str, crop: str, payload: dict, profit: float) -> dict:
-    created_at = datetime.now(timezone.utc).isoformat()
+    created_at = datetime.now(UTC).isoformat()
     if using_mongo():
         doc = {
             "name": name, "crop": crop, "payload": payload,

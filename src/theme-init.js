@@ -3,11 +3,11 @@
 // anything unexpected in storage is ignored.
 (function () {
   try {
-    var theme = localStorage.getItem("fasal-munafa-theme");
+    const theme = localStorage.getItem("fasal-munafa-theme");
     if (theme === "dark" || theme === "light") {
       document.documentElement.dataset.theme = theme;
     }
-    var lang = localStorage.getItem("fasal-munafa-lang");
+    const lang = localStorage.getItem("fasal-munafa-lang");
     if (lang === "ur") {
       document.documentElement.lang = "ur";
       document.documentElement.dir = "rtl";

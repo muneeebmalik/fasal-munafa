@@ -3,9 +3,8 @@ import tempfile
 
 os.environ["FASAL_DB_PATH"] = os.path.join(tempfile.mkdtemp(), "test.db")
 
-from fastapi.testclient import TestClient  # noqa: E402
-
 from app.main import app  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
 
 client = TestClient(app)
 
