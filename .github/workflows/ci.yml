@@ -13,12 +13,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install frontend dev dependencies
+        run: npm ci --ignore-scripts
       - name: Lint frontend
         run: npx -y eslint@10.17.0 --max-warnings 0 src tests
       - name: Run unit tests
         run: npm test
       - name: Evaluate Urdu parser
         run: npm run eval
+      - name: Browser smoke test
+        run: npm run smoke
 
   backend:
     runs-on: ubuntu-latest
@@ -32,4 +36,4 @@ jobs:
       - name: Lint backend
         run: ruff check backend
       - name: Run API tests
-        run: cd backend && pytest -q
+        run: cd backend && pytest -q --cov=app --cov-report=term --cov-fail-under=75
