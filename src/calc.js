@@ -23,6 +23,22 @@ function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
+// Hard caps mirror the form and the API, enforced here so EVERY caller
+// (form, share link, stored scenario, tests) gets finite results —
+// previously acres/yield/price of 1e308 overflowed profit to Infinity.
+const CAPS = {
+  acres: 100000,
+  yieldPerAcre: 100000,
+  pricePerMaund: 10000000,
+  byProductPerAcre: 100000000,
+  costPerAcre: 100000000,
+  borrowedAmount: 1000000000,
+  markupPct: 500,
+  volatilityPct: 80,
+  parserAmount: 1000000000000,
+};
+const capped = (value, max) => clamp(num(value), 0, max);
+
 /**
  * Calculate a pre-season crop plan.
  *
@@ -39,19 +55,19 @@ function clamp(value, min, max) {
  * - markupPct: total seasonal markup/interest on the borrowed amount, in %
  */
 function calculatePlan(input = {}) {
-  const acres = Math.max(0, num(input.acres));
-  const yieldPerAcre = Math.max(0, num(input.yieldPerAcre));
-  const pricePerMaund = Math.max(0, num(input.pricePerMaund));
-  const byProductPerAcre = Math.max(0, num(input.byProductPerAcre));
+  const acres = capped(input.acres, CAPS.acres);
+  const yieldPerAcre = capped(input.yieldPerAcre, CAPS.yieldPerAcre);
+  const pricePerMaund = capped(input.pricePerMaund, CAPS.pricePerMaund);
+  const byProductPerAcre = capped(input.byProductPerAcre, CAPS.byProductPerAcre);
   const revenueShare = clamp(num(input.revenueSharePct, 100), 0, 100) / 100;
   const costShare = clamp(num(input.costSharePct, 100), 0, 100) / 100;
-  const borrowedAmount = Math.max(0, num(input.borrowedAmount));
-  const markupPct = Math.max(0, num(input.markupPct));
+  const borrowedAmount = capped(input.borrowedAmount, CAPS.borrowedAmount);
+  const markupPct = capped(input.markupPct, CAPS.markupPct);
 
   const costsPerAcre = {};
   let costPerAcreTotal = 0;
   for (const field of COST_FIELDS) {
-    const value = Math.max(0, num(input.costsPerAcre?.[field]));
+    const value = capped(input.costsPerAcre?.[field], CAPS.costPerAcre);
     costsPerAcre[field] = value;
     costPerAcreTotal += value;
   }
@@ -131,8 +147,8 @@ function percentile(sorted, p) {
  */
 function simulateRisk(input = {}, options = {}) {
   const runs = clamp(Math.floor(num(options.runs, 2000)), 100, 20000);
-  const yieldVolatility = Math.max(0, num(options.yieldVolatilityPct, 20)) / 100;
-  const priceVolatility = Math.max(0, num(options.priceVolatilityPct, 15)) / 100;
+  const yieldVolatility = clamp(num(options.yieldVolatilityPct, 20), 0, CAPS.volatilityPct) / 100;
+  const priceVolatility = clamp(num(options.priceVolatilityPct, 15), 0, CAPS.volatilityPct) / 100;
   const random = seededRandom(num(options.seed, 42));
 
   const profits = [];
@@ -263,9 +279,20 @@ function parseUrduCostPhrase(text = "") {
     .replace(/\s+/g, " ")
     .trim();
 
+  // Category keywords must start a word: substring matching made
+  // "parent" match "rent". Long Latin keywords may take suffixes
+  // (mazdoor -> mazdooron); Urdu keywords keep substring matching for
+  // suffixes like مزدوروں.
+  const tokens = normalised.split(" ");
+  const keywordHit = (keyword) =>
+    /[\u0600-\u06FF]/.test(keyword)
+      ? normalised.includes(keyword)
+      : tokens.some(
+          (token) => token === keyword || (keyword.length >= 6 && token.startsWith(keyword)),
+        );
   let category = null;
   for (const [name, keywords] of CATEGORY_KEYWORDS) {
-    if (keywords.some((keyword) => normalised.includes(keyword))) {
+    if (keywords.some(keywordHit)) {
       category = name;
       break;
     }
@@ -275,13 +302,50 @@ function parseUrduCostPhrase(text = "") {
   if (digitMatch) {
     const base = Number(digitMatch[1]);
     const multiplier = digitMatch[2] ? URDU_MULTIPLIERS[digitMatch[2]] : 1;
-    return { amount: Math.round(base * multiplier), category, transcript: text };
+    const amount = Math.round(base * multiplier);
+    return {
+      amount: amount > CAPS.parserAmount ? null : amount,
+      category,
+      transcript: text,
+    };
   }
 
   const words = normalised.split(" ");
   let amount = null;
   for (let i = 0; i < words.length; i += 1) {
     const word = words[i];
+    // Fraction idioms farmers actually say: dhai lakh = 250,000,
+    // saarhe paanch hazaar = 5,500, sawa do lakh = 225,000.
+    if (word === "dhai" || word === "ڈھائی") {
+      const next = words[i + 1];
+      if (next && next in URDU_MULTIPLIERS) {
+        amount = (amount ?? 0) + 2.5 * URDU_MULTIPLIERS[next];
+        i += 1;
+      }
+      continue;
+    }
+    if (word === "saarhe" || word === "saade" || word === "sade" || word === "ساڑھے") {
+      const n = URDU_NUMBER_WORDS[words[i + 1]];
+      const mult = URDU_MULTIPLIERS[words[i + 2]];
+      if (n !== undefined && mult) {
+        amount = (amount ?? 0) + (n + 0.5) * mult;
+        i += 2;
+      }
+      continue;
+    }
+    if (word === "sawa" || word === "سوا") {
+      const n = URDU_NUMBER_WORDS[words[i + 1]];
+      const multAfterN = URDU_MULTIPLIERS[words[i + 2]];
+      const mult = URDU_MULTIPLIERS[words[i + 1]];
+      if (n !== undefined && multAfterN) {
+        amount = (amount ?? 0) + (n + 0.25) * multAfterN;
+        i += 2;
+      } else if (mult) {
+        amount = (amount ?? 0) + 1.25 * mult;
+        i += 1;
+      }
+      continue;
+    }
     if (word in URDU_NUMBER_WORDS) {
       let value = URDU_NUMBER_WORDS[word];
       const next = words[i + 1];
@@ -296,10 +360,12 @@ function parseUrduCostPhrase(text = "") {
     }
   }
 
-  return { amount, category, transcript: text };
+  if (amount !== null && amount > CAPS.parserAmount) amount = null;
+  return { amount: amount === null ? null : Math.round(amount), category, transcript: text };
 }
 
 const api = {
+  CAPS,
   COST_FIELDS,
   calculatePlan,
   simulateRisk,
