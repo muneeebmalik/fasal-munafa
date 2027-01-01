@@ -1,6 +1,11 @@
 // ESLint flat config. Run with: npx eslint src tests
 export default [
   {
+    // src/modules/*.js are build fragments concatenated into src/app.js;
+    // they are linted via the built bundle.
+    ignores: ["src/modules/**"],
+  },
+  {
     files: ["src/**/*.js", "tests/**/*.js"],
     languageOptions: {
       ecmaVersion: 2022,

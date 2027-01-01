@@ -94,7 +94,9 @@ index.html          UI
 styles.css          styling (responsive + print)
 src/calc.js         pure calculation engine + Urdu parser (browser + Node)
 src/data.js         crop presets, cost labels, English/Urdu dictionaries
-src/app.js          UI wiring, histogram, scenarios, voice entry
+src/modules/        UI source modules (core/charts, share/update, scenarios, Urdu/events)
+src/app.js          generated bundle (npm run build) — edit modules, not this file
+scripts/build.js    concatenates src/modules into src/app.js
 tests/              Node tests: calc/parser + static UI wiring audit
 data/urdu-phrases.json  labelled parser benchmark phrases
 scripts/eval-parser.js  parser accuracy evaluation
