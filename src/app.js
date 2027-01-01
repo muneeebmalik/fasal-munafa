@@ -37,6 +37,15 @@
 
   const $ = (id) => document.getElementById(id);
 
+  // Escape anything that came from storage/URL before it reaches innerHTML.
+  const escapeHtml = (value) =>
+    String(value ?? "").replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const clampNum = (value, min, max, fallback = 0) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+  };
+
   // Toast notifications
   let toastTimer = null;
   function showToast(message) {
@@ -80,17 +89,20 @@
     document.querySelectorAll("[data-cost]").forEach((el) => {
       costsPerAcre[el.dataset.cost] = Number(el.value) || 0;
     });
+    for (const key of Object.keys(costsPerAcre)) {
+      costsPerAcre[key] = clampNum(costsPerAcre[key], 0, 100000000);
+    }
     return {
       crop: $("crop").value,
-      acres: Number($("acres").value) || 0,
-      yieldPerAcre: Number($("yieldPerAcre").value) || 0,
-      pricePerMaund: Number($("pricePerMaund").value) || 0,
-      byProductPerAcre: Number($("byProductPerAcre").value) || 0,
+      acres: clampNum($("acres").value, 0, 100000),
+      yieldPerAcre: clampNum($("yieldPerAcre").value, 0, 100000),
+      pricePerMaund: clampNum($("pricePerMaund").value, 0, 10000000),
+      byProductPerAcre: clampNum($("byProductPerAcre").value, 0, 100000000),
       costsPerAcre,
-      revenueSharePct: Number($("revenueSharePct").value) || 0,
-      costSharePct: Number($("costSharePct").value) || 0,
-      borrowedAmount: Number($("borrowedAmount").value) || 0,
-      markupPct: Number($("markupPct").value) || 0,
+      revenueSharePct: clampNum($("revenueSharePct").value, 0, 100),
+      costSharePct: clampNum($("costSharePct").value, 0, 100),
+      borrowedAmount: clampNum($("borrowedAmount").value, 0, 1000000000),
+      markupPct: clampNum($("markupPct").value, 0, 500),
     };
   }
 
@@ -138,17 +150,17 @@
     // Zero line
     if (min < 0 && max > 0) {
       const x = ((0 - min) / span) * width;
-      ctx.strokeStyle = "#1d2a1e";
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#1d2a1e";
       ctx.beginPath();
       ctx.moveTo(x, 8);
       ctx.lineTo(x, height - 24);
       ctx.stroke();
-      ctx.fillStyle = "#1d2a1e";
+      ctx.fillStyle = ctx.strokeStyle;
       ctx.font = "600 12px Inter, system-ui, sans-serif";
       ctx.fillText("break-even", Math.min(x + 6, width - 76), 20);
     }
 
-    ctx.fillStyle = "#5c6b5d";
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--muted").trim() || "#5c6b5d";
     ctx.font = "600 12px Inter, system-ui, sans-serif";
     ctx.fillText(money(min), 6, height - 6);
     const maxLabel = money(max);
@@ -209,27 +221,54 @@
   const SHARE_FIELDS = [
     "crop", "acres", "yieldPerAcre", "pricePerMaund", "byProductPerAcre",
     "revenueSharePct", "costSharePct", "borrowedAmount", "markupPct",
+    "yieldVolatilityPct", "priceVolatilityPct",
   ];
+  const FIELD_CAPS = {
+    acres: [0, 100000], yieldPerAcre: [0, 100000], pricePerMaund: [0, 10000000],
+    byProductPerAcre: [0, 100000000], revenueSharePct: [0, 100], costSharePct: [0, 100],
+    borrowedAmount: [0, 1000000000], markupPct: [0, 500],
+    yieldVolatilityPct: [0, 80], priceVolatilityPct: [0, 80],
+  };
 
   function planToParams(input) {
     const params = new URLSearchParams();
-    SHARE_FIELDS.forEach((field) => params.set(field, input[field]));
+    SHARE_FIELDS.forEach((field) => {
+      const value = field in input ? input[field] : $(field)?.value;
+      if (value !== undefined && value !== null) params.set(field, value);
+    });
     Object.entries(input.costsPerAcre).forEach(([key, value]) =>
       params.set(`c_${key}`, value),
     );
     return params;
   }
 
+  // A shared link is untrusted input: whitelist the crop and clamp every
+  // number, so a crafted URL cannot break the form or produce nonsense.
+  function applyPlanValues(values) {
+    if (!values || typeof values !== "object") return;
+    const crop = values.crop;
+    if (typeof crop === "string" && (crop in PRESETS || crop === "custom")) {
+      $("crop").value = crop;
+    }
+    for (const [field, [min, max]] of Object.entries(FIELD_CAPS)) {
+      if (values[field] !== undefined && values[field] !== null && $(field)) {
+        $(field).value = clampNum(values[field], min, max);
+      }
+    }
+    const costs = values.costsPerAcre || {};
+    document.querySelectorAll("[data-cost]").forEach((el) => {
+      const raw = costs[el.dataset.cost] ?? values[`c_${el.dataset.cost}`];
+      if (raw !== undefined && raw !== null) el.value = clampNum(raw, 0, 100000000);
+    });
+    document.querySelectorAll("[data-range-for]").forEach((range) => {
+      range.value = $(range.dataset.rangeFor).value;
+    });
+  }
+
   function loadPlanFromUrl() {
     const params = new URLSearchParams(window.location.search);
     if (!params.has("acres")) return;
-    SHARE_FIELDS.forEach((field) => {
-      if (params.has(field) && $(field)) $(field).value = params.get(field);
-    });
-    document.querySelectorAll("[data-cost]").forEach((el) => {
-      const key = `c_${el.dataset.cost}`;
-      if (params.has(key)) el.value = params.get(key);
-    });
+    applyPlanValues(Object.fromEntries(params.entries()));
   }
 
   let latest = null;
@@ -239,8 +278,8 @@
     const result = calculatePlan(input);
     const risk = simulateRisk(input, {
       runs: 2000,
-      yieldVolatilityPct: Number($("yieldVolatilityPct").value) || 0,
-      priceVolatilityPct: Number($("priceVolatilityPct").value) || 0,
+      yieldVolatilityPct: clampNum($("yieldVolatilityPct").value, 0, 80),
+      priceVolatilityPct: clampNum($("priceVolatilityPct").value, 0, 80),
       seed: 42,
     });
     latest = { input, result, risk };
@@ -257,7 +296,7 @@
     if (donut) {
       const roiVal = result.roiPct == null ? 0 : result.roiPct;
       const fill = Math.max(0, Math.min(100, roiVal));
-      donut.style.background = `conic-gradient(${roiVal < 0 ? "#b3261e" : "#2e7d46"} ${fill * 3.6}deg, rgba(30,107,58,0.15) 0deg)`;
+      donut.style.background = `conic-gradient(${roiVal < 0 ? "#b3261e" : "#c47f17"} ${fill * 3.6}deg, rgba(30,107,58,0.15) 0deg)`;
       $("roiDonutText").textContent = pct(result.roiPct);
     }
     $("breakEvenPrice").textContent =
@@ -268,6 +307,10 @@
       result.breakEvenYieldPerAcre === null
         ? "—"
         : `${result.breakEvenYieldPerAcre.toFixed(1)} maund / acre`;
+    $("margin").textContent = pct(result.marginPct);
+    $("financeCost").textContent = money(result.financeCost);
+    $("totalYield").textContent =
+      `${Math.round(result.totalYieldMaund).toLocaleString("en-PK")} maund`;
 
     renderSensitivity(input);
     renderBreakdown(result);
@@ -288,44 +331,100 @@
     });
   }
 
-  // Scenarios (localStorage)
+  // Scenarios (localStorage, versioned).
+  // v1 was a bare array; v2 is { version: 2, scenarios: [...] }. Old data is
+  // migrated on first read, every record is re-validated, and storage
+  // failures (private mode / quota) degrade to an in-memory list + toast.
   const STORAGE_KEY = "fasal-munafa-scenarios";
+  const MAX_SCENARIOS = 50;
+  let memoryScenarios = null;
+
+  function sanitiseScenario(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const numOrNull = (v) => (Number.isFinite(Number(v)) && v !== null ? Number(v) : null);
+    return {
+      name: String(raw.name || "Saved scenario").slice(0, 80),
+      acres: clampNum(raw.acres, 0, 100000),
+      profit: numOrNull(raw.profit),
+      profitPerAcre: numOrNull(raw.profitPerAcre),
+      breakEvenPricePerMaund: numOrNull(raw.breakEvenPricePerMaund),
+      probabilityOfProfitPct: numOrNull(raw.probabilityOfProfitPct),
+      input: raw.input && typeof raw.input === "object" ? raw.input : null,
+      savedAt: typeof raw.savedAt === "string" ? raw.savedAt : null,
+    };
+  }
+
   function loadScenarios() {
+    if (memoryScenarios) return memoryScenarios;
+    let parsed = null;
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
     } catch {
-      return [];
+      parsed = null; // corrupt or unavailable storage: start clean, never crash
+    }
+    const list = Array.isArray(parsed)
+      ? parsed // v1 migration
+      : Array.isArray(parsed?.scenarios)
+        ? parsed.scenarios
+        : [];
+    return list.map(sanitiseScenario).filter(Boolean).slice(0, MAX_SCENARIOS);
+  }
+
+  function saveScenarios(scenarios) {
+    const clean = scenarios.map(sanitiseScenario).filter(Boolean).slice(0, MAX_SCENARIOS);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, scenarios: clean }));
+      memoryScenarios = null;
+      return true;
+    } catch {
+      memoryScenarios = clean;
+      showToast("Browser storage is unavailable, so scenarios will not persist after reload.");
+      return false;
     }
   }
-  function saveScenarios(scenarios) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(scenarios));
-  }
+
   function renderScenarios() {
     const scenarios = loadScenarios();
     const body = $("scenarioBody");
+    const lang = document.documentElement.lang === "ur" ? "ur" : "en";
     if (!scenarios.length) {
-      body.innerHTML = '<tr><td colspan="7" class="empty">No saved scenarios yet.</td></tr>';
+      body.innerHTML = `<tr><td colspan="7" class="empty">${escapeHtml(I18N[lang].noScenarios)}</td></tr>`;
       return;
     }
     body.innerHTML = scenarios
       .map(
-        (s, i) => `<tr>
-          <td><strong>${s.name}</strong></td>
-          <td>${s.acres}</td>
-          <td>${money(s.profit)}</td>
-          <td>${money(s.profitPerAcre)}</td>
-          <td>${s.breakEvenPricePerMaund === null ? "—" : money(s.breakEvenPricePerMaund) + " / maund"}</td>
-          <td>${pct(s.probabilityOfProfitPct)}</td>
-          <td><button type="button" data-delete="${i}">Delete</button></td>
+        (sc, i) => `<tr>
+          <td><strong>${escapeHtml(sc.name)}</strong></td>
+          <td>${escapeHtml(sc.acres)}</td>
+          <td>${money(sc.profit)}</td>
+          <td>${money(sc.profitPerAcre)}</td>
+          <td>${sc.breakEvenPricePerMaund === null ? "—" : money(sc.breakEvenPricePerMaund) + " / maund"}</td>
+          <td>${pct(sc.probabilityOfProfitPct)}</td>
+          <td class="row-actions">
+            ${sc.input ? `<button type="button" data-load="${i}">${escapeHtml(I18N[lang].loadScenario)}</button>` : ""}
+            <button type="button" data-delete="${i}">${escapeHtml(I18N[lang].deleteScenario)}</button>
+          </td>
         </tr>`,
       )
       .join("");
     body.querySelectorAll("[data-delete]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const next = loadScenarios();
-        next.splice(Number(btn.dataset.delete), 1);
+        const [removed] = next.splice(Number(btn.dataset.delete), 1);
         saveScenarios(next);
         renderScenarios();
+        showToast(`Deleted scenario "${removed?.name || ""}".`);
+      });
+    });
+    body.querySelectorAll("[data-load]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const scenario = loadScenarios()[Number(btn.dataset.load)];
+        if (!scenario?.input) return;
+        applyPlanValues(scenario.input);
+        renderChips();
+        update();
+        showToast(`Loaded scenario "${scenario.name}".`);
+        document.getElementById("plan")?.scrollIntoView({ behavior: "smooth" });
       });
     });
   }
@@ -334,8 +433,13 @@
     if (!latest) return;
     const presetLabel = PRESETS[latest.input.crop]?.label || "Custom crop";
     const scenarios = loadScenarios();
+    if (scenarios.length >= MAX_SCENARIOS) {
+      showToast(`Scenario limit reached (${MAX_SCENARIOS}). Delete one before saving another.`);
+      return;
+    }
+    const suffix = scenarios.filter((sc) => sc.name.startsWith(presetLabel)).length + 1;
     scenarios.push({
-      name: `${presetLabel} #${scenarios.length + 1}`,
+      name: `${presetLabel} #${suffix}`,
       acres: latest.input.acres,
       profit: latest.result.profit,
       profitPerAcre: latest.result.profitPerAcre,
@@ -346,7 +450,7 @@
     });
     saveScenarios(scenarios);
     renderScenarios();
-    showToast(`Saved ${presetLabel} scenario ✓`);
+    showToast(`Saved scenario: ${presetLabel} #${suffix}.`);
   });
 
   $("exportBtn").addEventListener("click", () => {
@@ -365,7 +469,8 @@
     a.href = url;
     a.download = "fasal-munafa-plan.json";
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Plan exported as JSON.");
   });
 
   $("printBtn").addEventListener("click", () => window.print());
@@ -375,20 +480,23 @@
     const url = `${window.location.origin}${window.location.pathname}?${planToParams(latest.input)}`;
     try {
       await navigator.clipboard.writeText(url);
-      $("shareBtn").textContent = "Link copied ✓";
-      showToast("Share link copied ✓");
+      showToast("Share link copied to clipboard.");
     } catch {
       window.prompt("Copy your share link:", url);
     }
-    setTimeout(() => ($("shareBtn").textContent = "Copy share link"), 2500);
   });
 
   // Urdu voice / phrase entry
   function applyPhrase(text) {
-    const parsed = parseUrduCostPhrase(text);
     const status = $("voiceStatus");
+    const phrase = String(text || "").trim().slice(0, 200);
+    if (!phrase) {
+      status.textContent = "Type or speak a cost phrase first, for example \u201Ckhaad par paanch hazaar\u201D.";
+      return;
+    }
+    const parsed = parseUrduCostPhrase(phrase);
     if (!parsed.amount) {
-      status.textContent = `Could not find an amount in “${text}”. Try “khaad par paanch hazaar”.`;
+      status.textContent = `Could not find an amount in \u201C${phrase}\u201D. Try \u201Ckhaad par paanch hazaar\u201D.`;
       return;
     }
     if (!parsed.category) {
@@ -396,10 +504,13 @@
       return;
     }
     const field = document.querySelector(`[data-cost="${parsed.category}"]`);
-    const acres = Number($("acres").value) || 1;
-    // Voice amounts are treated as total spent; convert to per-acre for the form.
-    field.value = Math.round(parsed.amount / acres);
-    status.textContent = `Added ${money(parsed.amount)} to ${parsed.category} (${money(parsed.amount / acres)} per acre over ${acres} acres). Check it before trusting it.`;
+    const acres = clampNum($("acres").value, 0, 100000) || 1;
+    // Voice amounts are the total spent; the form holds per-acre costs, so
+    // this sets (replaces) that cost head. Say so plainly.
+    const perAcre = Math.round(parsed.amount / acres);
+    field.value = perAcre;
+    const label = COST_LABELS.en[parsed.category] || parsed.category;
+    status.textContent = `Set ${label} to ${money(perAcre)} per acre (${money(parsed.amount)} total over ${acres} acres). Please verify before relying on it.`;
     update();
   }
 
@@ -480,11 +591,13 @@
       const text = [
         `🌾 FasalMunafa plan: ${label}, ${input.acres} acres`,
         `Expected profit: ${money(result.profit)} (${money(result.profitPerAcre)}/acre)`,
-        `Break-even: ${money(result.breakEvenPricePerMaund)}/maund`,
+        result.breakEvenPricePerMaund === null
+          ? "Break-even: not available for these inputs"
+          : `Break-even: ${money(result.breakEvenPricePerMaund)}/maund`,
         `Chance of profit: ${risk.probabilityOfProfitPct.toFixed(0)}%`,
         link,
       ].join("\n");
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
     });
   }
 
@@ -496,6 +609,17 @@
   document.querySelectorAll("input").forEach((el) => {
     el.addEventListener("input", update);
   });
+  // Editing preset numbers by hand means it is no longer that preset.
+  document
+    .querySelectorAll("#yieldPerAcre, #pricePerMaund, [data-cost]")
+    .forEach((el) =>
+      el.addEventListener("input", () => {
+        if ($("crop").value !== "custom") {
+          $("crop").value = "custom";
+          renderChips();
+        }
+      }),
+    );
 
   // Crop chips (clickable alternative to the dropdown)
   const CROP_CHIPS = {
@@ -507,7 +631,7 @@
     if (!wrap) return;
     wrap.innerHTML = (CROP_CHIPS[document.documentElement.lang] || CROP_CHIPS.en).map(
       ([value, label]) =>
-        `<button type="button" class="chip${$("crop").value === value ? " active" : ""}" data-crop="${value}">${label}</button>`,
+        `<button type="button" class="chip${$("crop").value === value ? " active" : ""}" data-crop="${value}" aria-pressed="${$("crop").value === value}">${label}</button>`,
     ).join("");
     wrap.querySelectorAll("[data-crop]").forEach((chip) => {
       chip.addEventListener("click", () => {
@@ -515,7 +639,7 @@
         applyPreset(chip.dataset.crop);
         renderChips();
         update();
-        showToast(`${chip.textContent.trim()} selected`);
+        showToast(`${chip.textContent.trim()} selected.`);
       });
     });
   }
@@ -525,6 +649,7 @@
     const target = $(range.dataset.rangeFor);
     range.addEventListener("input", () => {
       target.value = range.value;
+      update();
     });
     target.addEventListener("input", () => {
       range.value = target.value;
@@ -567,6 +692,11 @@
       thScenario: "Scenario", thAcres: "Acres", thProfit: "Profit", thProfitAcre: "Profit / acre",
       thBreakEven: "Break-even price", thChance: "Chance of profit",
       voiceHint: "Try: “khaad par paanch hazaar lagay” — or type a phrase below.",
+      margin: "Profit margin on revenue", financeCost: "Udhaar markup cost",
+      totalYield: "Total expected yield", whatsapp: "Share on WhatsApp",
+      navPlan: "Plan", navResult: "Result", navCompare: "Compare",
+      noScenarios: "No saved scenarios yet. Save your current plan to compare it here.",
+      loadScenario: "Load", deleteScenario: "Delete",
     },
     ur: {
       heroTitle: "بوائی سے <span>پہلے</span> اپنا منافع جانیں۔",
@@ -602,6 +732,11 @@
       thScenario: "منصوبہ", thAcres: "ایکڑ", thProfit: "منافع", thProfitAcre: "منافع فی ایکڑ",
       thBreakEven: "بریک ایون قیمت", thChance: "منافع کا امکان",
       voiceHint: "مثال: ”کھاد پر پانچ ہزار لگے“ — یا نیچے لکھیں۔",
+      margin: "آمدنی پر منافع کا تناسب", financeCost: "ادھار کی اضافی لاگت",
+      totalYield: "کل متوقع پیداوار", whatsapp: "واٹس ایپ پر بھیجیں",
+      navPlan: "منصوبہ", navResult: "نتیجہ", navCompare: "موازنہ",
+      noScenarios: "ابھی کوئی منصوبہ محفوظ نہیں۔ موازنے کے لیے موجودہ منصوبہ محفوظ کریں۔",
+      loadScenario: "کھولیں", deleteScenario: "حذف کریں",
     },
   };
 
@@ -610,14 +745,24 @@
     document.documentElement.dir = lang === "ur" ? "rtl" : "ltr";
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const text = I18N[lang][el.dataset.i18n];
-      if (text) el.innerHTML = text;
+      if (!text) return;
+      // Only the hero title contains markup (a highlighted word); the rest
+      // is plain text and is set as text, never parsed as HTML.
+      if (el.dataset.i18n === "heroTitle") el.innerHTML = text;
+      else el.textContent = text;
     });
     const langBtn = $("langBtn");
-    if (langBtn) langBtn.textContent = lang === "ur" ? "English" : "اردو";
+    if (langBtn) {
+      langBtn.setAttribute("aria-pressed", String(lang === "ur"));
+      langBtn.querySelectorAll("[data-lang-opt]").forEach((opt) =>
+        opt.classList.toggle("active", opt.dataset.langOpt === lang),
+      );
+    }
     try {
       localStorage.setItem("fasal-munafa-lang", lang);
     } catch {}
-    if (typeof renderChips === "function") renderChips();
+    renderChips();
+    renderScenarios();
     if (latest) renderBreakdown(latest.result);
   }
 
@@ -625,9 +770,9 @@
   if (langBtn) {
     let savedLang = "en";
     try {
-      savedLang = localStorage.getItem("fasal-munafa-lang") || "en";
+      savedLang = localStorage.getItem("fasal-munafa-lang") === "ur" ? "ur" : "en";
     } catch {}
-    if (savedLang === "ur") applyLanguage("ur");
+    applyLanguage(savedLang);
     langBtn.addEventListener("click", () => {
       applyLanguage(document.documentElement.lang === "ur" ? "en" : "ur");
     });
@@ -636,16 +781,18 @@
   // Dark mode toggle (remembered)
   const themeBtn = $("themeBtn");
   function applyTheme(theme) {
-    document.documentElement.dataset.theme = theme;
-    if (themeBtn) themeBtn.textContent = theme === "dark" ? "☀️ Light" : "🌙 Dark";
+    const clean = theme === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = clean;
+    if (themeBtn) themeBtn.setAttribute("aria-checked", String(clean === "dark"));
     try {
-      localStorage.setItem("fasal-munafa-theme", theme);
+      localStorage.setItem("fasal-munafa-theme", clean);
     } catch {}
+    if (latest) drawHistogram(latest.risk.profits);
   }
   if (themeBtn) {
     let savedTheme = "light";
     try {
-      savedTheme = localStorage.getItem("fasal-munafa-theme") || "light";
+      savedTheme = localStorage.getItem("fasal-munafa-theme") === "dark" ? "dark" : "light";
     } catch {}
     applyTheme(savedTheme);
     themeBtn.addEventListener("click", () => {
