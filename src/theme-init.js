@@ -12,7 +12,7 @@
       document.documentElement.lang = "ur";
       document.documentElement.dir = "rtl";
     }
-  } catch (e) {
+  } catch {
     /* storage unavailable (private mode) — defaults apply */
   }
 })();
