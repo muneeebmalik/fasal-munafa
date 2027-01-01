@@ -83,8 +83,9 @@ Break-even yield = yield at which profit = 0
 index.html          UI
 styles.css          styling (responsive + print)
 src/calc.js         pure calculation engine + Urdu parser (browser + Node)
+src/data.js         crop presets, cost labels, English/Urdu dictionaries
 src/app.js          UI wiring, histogram, scenarios, voice entry
-tests/calc.test.js  Node test suite
+tests/              Node tests: calc/parser + static UI wiring audit
 data/urdu-phrases.json  labelled parser benchmark phrases
 scripts/eval-parser.js  parser accuracy evaluation
 manifest.json, sw.js    offline PWA support
