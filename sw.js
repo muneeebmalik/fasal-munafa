@@ -1,14 +1,16 @@
-const CACHE = "fasal-munafa-v14";
-// Asset versions must match index.html (?v=12) or the offline copy goes stale.
+const CACHE = "fasal-munafa-v15";
+// Asset versions must match index.html (?v=13) or the offline copy goes stale.
 const ASSETS = [
   ".",
   "index.html",
-  "styles.css?v=12",
-  "src/theme-init.js?v=12",
-  "src/calc.js?v=12",
-  "src/app.js?v=12",
+  "styles.css?v=13",
+  "src/theme-init.js?v=13",
+  "src/calc.js?v=13",
+  "src/data.js?v=13",
+  "src/app.js?v=13",
   "manifest.json",
   "icon.svg",
+  "icon-192.png",
 ];
 
 self.addEventListener("install", (event) => {
