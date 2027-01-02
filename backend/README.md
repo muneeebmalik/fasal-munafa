@@ -50,10 +50,12 @@ docker run -p 8000:8000 -v fasal-data:/data fasal-munafa-api
 - CORS defaults to the GitHub Pages frontend + localhost; override with
   `FASAL_CORS_ORIGINS` (comma-separated).
 - Saved-plan endpoints require an `X-API-Key` header when `FASAL_API_KEY` is
-  set. Set it before deploying with real data — without it, anyone who can
+  set. Set it before deploying with real data: without it, anyone who can
   reach the API can list or delete saved plans.
-- Calculation logic in `app/calc.py` mirrors `src/calc.js`; tests assert both
-  produce identical headline numbers.
+- Calculation logic in `app/calc.py` mirrors `src/calc.js`. Both engines are
+  tested against the same shared cases in `tests/calc-cases.json` (frontend:
+  `tests/calc.test.js`, backend: `backend/tests/test_calc_parity.py`), so
+  they produce identical headline numbers or a test goes red.
 - Abuse guards: `/api/*` is rate-limited per client IP (default 120/min,
   `FASAL_RATE_LIMIT_PER_MIN`, 0 disables for trusted local use), request
   bodies are capped at 64 KB by actual streamed bytes, unknown JSON fields

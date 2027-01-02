@@ -7,6 +7,7 @@ const {
   parseUrduCostPhrase,
 } = require("../src/calc.js");
 const phrases = require("../data/urdu-phrases.json");
+const sharedCases = require("./calc-cases.json").cases;
 
 const wheat = {
   acres: 5,
@@ -176,4 +177,20 @@ test("simulation volatility is capped, not explosive", () => {
   });
   assert.ok(risk.profits.every(Number.isFinite));
   assert.ok(risk.probabilityOfProfitPct >= 0 && risk.probabilityOfProfitPct <= 100);
+});
+
+test("matches the shared headline cases the backend is checked against", () => {
+  // tests/calc-cases.json is also asserted by backend/tests/test_calc_parity.py
+  // against app/calc.py, so src/calc.js and the Python port cannot drift apart.
+  for (const { name, input, expected } of sharedCases) {
+    const result = calculatePlan(input);
+    for (const [field, value] of Object.entries(expected)) {
+      if (value === null) {
+        assert.equal(result[field], null, `${name}: ${field}`);
+      } else {
+        const tolerance = 1e-9 * Math.max(1, Math.abs(value));
+        assert.ok(Math.abs(result[field] - value) <= tolerance, `${name}: ${field}`);
+      }
+    }
+  }
 });

@@ -1,0 +1,137 @@
+{
+  "note": "Shared headline-number cases. tests/calc.test.js checks src/calc.js against these, backend/tests/test_calc_parity.py checks backend/app/calc.py against the same file, so the two engines cannot drift apart silently.",
+  "cases": [
+    {
+      "name": "owner farmer wheat",
+      "input": {
+        "acres": 5,
+        "yieldPerAcre": 40,
+        "pricePerMaund": 3500,
+        "costsPerAcre": {
+          "seed": 5400,
+          "fertiliser": 27000,
+          "pesticide": 4000,
+          "irrigation": 6200,
+          "labour": 8000,
+          "machinery": 6000,
+          "landRent": 0,
+          "other": 0
+        }
+      },
+      "expected": {
+        "totalYieldMaund": 200,
+        "grossRevenue": 700000,
+        "farmerRevenue": 700000,
+        "costPerAcreTotal": 56600,
+        "productionCost": 283000,
+        "financeCost": 0,
+        "totalCost": 283000,
+        "profit": 417000,
+        "profitPerAcre": 83400,
+        "roiPct": 147.34982332155477,
+        "marginPct": 59.57142857142858,
+        "breakEvenPricePerMaund": 1415,
+        "breakEvenYieldPerAcre": 16.17142857142857
+      }
+    },
+    {
+      "name": "batai share with udhaar and by-product",
+      "input": {
+        "acres": 8,
+        "yieldPerAcre": 32,
+        "pricePerMaund": 3200,
+        "byProductPerAcre": 4500,
+        "revenueSharePct": 50,
+        "costSharePct": 50,
+        "borrowedAmount": 200000,
+        "markupPct": 15,
+        "costsPerAcre": {
+          "seed": 5400,
+          "fertiliser": 27000,
+          "pesticide": 4000,
+          "irrigation": 6200,
+          "labour": 8000,
+          "machinery": 6000,
+          "landRent": 25000,
+          "other": 0
+        }
+      },
+      "expected": {
+        "totalYieldMaund": 256,
+        "grossRevenue": 855200,
+        "farmerRevenue": 427600,
+        "costPerAcreTotal": 81600,
+        "productionCost": 326400,
+        "financeCost": 30000,
+        "totalCost": 356400,
+        "profit": 71200,
+        "profitPerAcre": 8900,
+        "roiPct": 19.977553310886645,
+        "marginPct": 16.651075771749298,
+        "breakEvenPricePerMaund": 2643.75,
+        "breakEvenYieldPerAcre": 26.4375
+      }
+    },
+    {
+      "name": "loss making cotton",
+      "input": {
+        "acres": 3,
+        "yieldPerAcre": 18,
+        "pricePerMaund": 7500,
+        "revenueSharePct": 100,
+        "costSharePct": 100,
+        "borrowedAmount": 150000,
+        "markupPct": 20,
+        "costsPerAcre": {
+          "seed": 9000,
+          "fertiliser": 38000,
+          "pesticide": 22000,
+          "irrigation": 9000,
+          "labour": 18000,
+          "machinery": 7000,
+          "landRent": 30000,
+          "other": 2000
+        }
+      },
+      "expected": {
+        "totalYieldMaund": 54,
+        "grossRevenue": 405000,
+        "farmerRevenue": 405000,
+        "costPerAcreTotal": 135000,
+        "productionCost": 405000,
+        "financeCost": 30000,
+        "totalCost": 435000,
+        "profit": -30000,
+        "profitPerAcre": -10000,
+        "roiPct": -6.896551724137931,
+        "marginPct": -7.4074074074074066,
+        "breakEvenPricePerMaund": 8055.555555555556,
+        "breakEvenYieldPerAcre": 19.333333333333332
+      }
+    },
+    {
+      "name": "empty plan",
+      "input": {
+        "acres": 0,
+        "yieldPerAcre": 0,
+        "pricePerMaund": 0,
+        "costsPerAcre": {}
+      },
+      "expected": {
+        "totalYieldMaund": 0,
+        "grossRevenue": 0,
+        "farmerRevenue": 0,
+        "costPerAcreTotal": 0,
+        "productionCost": 0,
+        "financeCost": 0,
+        "totalCost": 0,
+        "profit": 0,
+        "profitPerAcre": 0,
+        "roiPct": null,
+        "marginPct": null,
+        "breakEvenPricePerMaund": null,
+        "breakEvenYieldPerAcre": null
+      }
+    }
+  ]
+}
