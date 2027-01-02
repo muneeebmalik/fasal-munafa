@@ -83,7 +83,12 @@ plans. Storage is MongoDB Atlas or SQLite.
 
 ## Running it
 
-No build step and no dependencies for the frontend.
+The frontend has no runtime dependencies, and the committed files run as
+they are on GitHub Pages. There is one build step, and it only matters
+when editing: the dashboard source lives in `src/modules/`, and
+`npm run build` concatenates those modules into the committed
+`src/app.js` that the page loads. Edit a module, run the build, and
+commit both files.
 
 ```bash
 npm start
@@ -94,8 +99,11 @@ npm run build
 
 `npm run eval` runs the Urdu parser against its 32 labelled phrases. Tests
 cover the profit and break-even maths, batai shares, udhaar markup, the
-seeded simulation, sensitivity analysis, and phrase parsing. 21 frontend
-tests, 15 backend tests. CI runs all of it on every push.
+seeded simulation, sensitivity analysis, and phrase parsing. 22 frontend
+tests, 19 backend tests. Both suites also check their calculation engine
+against the same shared cases in `tests/calc-cases.json`, so the browser
+and backend maths cannot drift apart quietly. CI runs all of it on every
+push.
 
 Backend, if you want it:
 

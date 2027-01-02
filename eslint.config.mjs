@@ -33,8 +33,6 @@ export default [
         performance: "readonly",
         confirm: "readonly",
         alert: "readonly",
-        pdfjsLib: "readonly",
-        mammoth: "readonly",
         module: "writable",
         require: "readonly",
         process: "readonly",
